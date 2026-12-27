@@ -1,0 +1,13 @@
+{
+  "name": "quadcopter-simulator",
+  "version": "1.0.0",
+  "description": "Fly real drones inside your own 3D surveys. Quadcopter physics simulator in the browser.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "Alessandro Puddinu",
+  "private": true,
+  "scripts": {
+    "test": "node test/test.js",
+    "build": "node tools/build.js",
+    "calibrate": "node tools/calibrate.js"
+  }
+}

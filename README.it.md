@@ -1,0 +1,125 @@
+# Simulatore di quadricottero
+
+[English](README.md) | **Italiano**
+
+Vola con droni reali dentro i tuoi rilievi 3D. Un simulatore di quadricottero che funziona nel browser, su computer e telefono, senza installare nulla.
+
+![Un drone in volo nella scena di prova](docs/flight.jpg)
+
+- **I tuoi luoghi:** carichi la mesh di un rilievo fotogrammetrico (OBJ, GLB, PLY) e ci voli dentro, con urti contro la geometria vera.
+- **Dodici droni:** dal professionale di 6,5 kg al micro di 27 g, tarati su specifiche pubblicate.
+- **Fisica reale:** sei gradi di libertà, motori, eliche, batteria, vento ed effetto suolo, 1000 passi al secondo.
+- **I tuoi comandi:** stick a video, tastiera o radiocomando USB.
+- **Riservato:** i tuoi file restano sul tuo dispositivo.
+
+## Per iniziare
+
+1. Scarica il progetto (**Code > Download ZIP**) ed estrailo.
+2. Apri `index.html` con Chrome o Edge.
+
+L'interfaccia è in italiano e in inglese: si cambia da **Menu > Lingua**. Il carattere viene scaricato da Google Fonts; senza connessione si usa quello di sistema.
+
+Per averlo online, pubblica la cartella su un qualsiasi spazio web statico. Con GitHub Pages: **Settings > Pages > Deploy from a branch**. Sui telefoni è necessario, perché non possono aprire direttamente la cartella.
+
+## Guida
+
+### Volare
+
+Parti già in aria, in modalità GPS. Dopo **Riparti** il drone è a terra: porta su lo stick sinistro per decollare.
+
+| Comando | A video / radiocomando (modo 2) | Tastiera |
+|---|---|---|
+| Quota, o gas in Acro | Stick sinistro, su e giù | W, S |
+| Rotazione | Stick sinistro, di lato | A, D |
+| Avanti e indietro | Stick destro, su e giù | Frecce su e giù |
+| Laterale | Stick destro, di lato | Frecce sinistra e destra |
+| Riparti, audio | Pulsanti | R, M |
+
+| Modalità | Che cosa fa |
+|---|---|
+| **GPS** | Lasci gli stick e il drone resta fermo sul punto |
+| **Assetto** | Tiene quota e inclinazione, ma il vento lo porta via |
+| **Acro** | Comandi velocità angolari e gas direttamente, senza aiuti |
+
+Il pulsante **Vista** passa da dietro, a bordo, da terra e da vicino.
+
+### Caricare un rilievo
+
+![Scelta del punto di decollo](docs/takeoff.jpg)
+
+![Volo dentro il modello](docs/survey.jpg)
+
+*La casa in queste immagini è un modello di prova, non un rilievo vero.*
+
+1. Premi **Carica** e seleziona tutti i file insieme: OBJ, MTL e immagini. Va bene anche uno ZIP, e così GLB, glTF e PLY con facce. Sul computer puoi anche trascinarli nella pagina.
+2. Tocca il punto di decollo. Se il modello è coricato, premi **Raddrizza**.
+3. Premi **Vola da qui**.
+
+Da sapere:
+
+- Le coordinate georeferenziate vanno bene così come sono.
+- Le nuvole di punti (LAS, LAZ, E57) non funzionano: esporta una mesh.
+- I GLB compressi con Draco o meshopt non funzionano: esportali senza compressione.
+- Sul telefono inizia con meno di 1 milione di triangoli. Le texture vengono ridotte da sole.
+- Quando carichi un rilievo il vento va a zero, perché i muri non lo schermano.
+- L'unità di misura e l'asse verticale si cambiano da **Menu > Scena**.
+
+### Radiocomando USB
+
+1. Collegalo con un cavo USB **dati**, accendilo e muovi uno stick.
+2. Segui la calibrazione: riconosce da sola assi e versi e li ricorda.
+3. Dal Menu puoi assegnare i tasti a modalità, vista e riavvio.
+
+Funziona con i radiocomandi che il sistema vede come joystick o gamepad. In Acro togli la molla del gas, se il tuo la ha regolabile. Se lo scolleghi in volo, il drone passa in GPS e resta sul posto. Su Android dipende dal telefono; iPhone accetta solo i gamepad comuni, come Xbox o PlayStation.
+
+### Se va a scatti
+
+Apri **Menu > Grafica**. Vedi i fotogrammi al secondo e quale scheda video è in uso. Se un portatile Windows usa quella integrata, imposta il browser su **Prestazioni elevate** nelle impostazioni grafiche di Windows. Altrimenti abbassa la qualità o la dimensione delle texture.
+
+## Droni
+
+![I dodici droni](docs/drones.jpg)
+
+| Drone | Peso | Autonomia usata | Velocità massima | Specifiche |
+|---|---|---|---|---|
+| DJI Matrice 350 RTK | 6,47 kg | 50 min * | 23 m/s | [DJI](https://enterprise.dji.com/matrice-350-rtk/specs) |
+| DJI Matrice 4E | 1,22 kg | 42 min | 21 m/s | [DJI](https://enterprise.dji.com/matrice-4-series/specs) |
+| DJI Mavic 3 Enterprise | 915 g | 38 min | 21 m/s | [DJI](https://enterprise.dji.com/mavic-3-enterprise/specs) |
+| DJI Phantom 4 RTK | 1,39 kg | 28 min * | 16 m/s | [DJI](https://enterprise.dji.com/phantom-4-rtk/specs) |
+| DJI Mini 4 Pro | 249 g | 30 min | 16 m/s | [DJI](https://www.dji.com/mini-4-pro/specs) |
+| DJI Neo | 135 g | 18 min | 16 m/s | [DJI](https://www.dji.com/neo/specs) |
+| Ryze Tello | 80 g | 11,5 min * | 8 m/s | [Dr Drone](https://drdrone.ca/pages/tello-technical-specifications) |
+| DJI Avata 2 | 377 g | 21 min | 27 m/s | [DJI](https://www.dji.com/avata-2/specs) |
+| iFlight Nazgul Evoque F5 | 695 g | 8 min | 53 m/s | [iFlight](https://shop.iflight.com/Nazgul-Evoque-F5-V2-6S-Pro1954) |
+| BETAFPV Meteor75 Pro | 45 g | 6,5 min | 15 m/s * | [BETAFPV](https://betafpv.com/collections/all/products/meteor75-pro-brushless-whoop-quadcopter) |
+| BETAFPV Meteor65 Pro | 31 g * | 4,5 min | 12 m/s * | [Tiny Whoop](https://www.tinywhoop.com/products/meteor65-pro-2022) |
+| Bitcraze Crazyflie 2.1 | 27 g | 7 min | 5 m/s * | [Bitcraze](https://www.bitcraze.io/products/crazyflie-2-1) |
+
+\* Stimato. Il Menu elenca per ogni drone ciò che è stimato. Motori e resistenza dell'aria sono tarati perché il drone simulato rispetti questi valori: l'autonomia torna entro il 12%.
+
+## Limiti
+
+- Il controllore di volo conosce posizione e velocità esatte: non c'è errore GPS.
+- I muri non schermano il vento.
+- Gli oggetti sottili, come i cavi, spesso mancano nella fotogrammetria: nel simulatore ci passi attraverso.
+- È un simulatore per divertirsi e fare pratica. Non usarlo per decidere se un volo reale è sicuro.
+
+## Per chi sviluppa
+
+JavaScript semplice, senza compilazione. Il motore fisico (`js/engine.js`) e il lettore di mesh con gli urti (`js/mesh.js`) non hanno dipendenze e girano anche in Node.
+
+```
+npm test             fisica, urti, lettura dei file, traduzioni
+npm run build        impacchetta tutto in dist/QuadcopterSimulator.html
+npm run calibrate    calcola i parametri dei droni dai dati pubblicati
+```
+
+Per aggiungere una lingua, aggiungi un blocco in `js/i18n.js` e una voce in `index.html`. Per aggiungere un drone, vedi `tools/calibrate.js`.
+
+## Licenza
+
+Copyright © 2026 Alessandro Puddinu. Distribuito con la [PolyForm Noncommercial License 1.0.0](LICENSE.md): puoi usarlo, studiarlo, modificarlo e condividerlo per qualsiasi scopo non commerciale, mantenendo licenza e nota di copyright. L'uso commerciale non è consentito senza il permesso dell'autore. Fa fede il testo inglese della licenza.
+
+Include [three.js](https://threejs.org), che mantiene la propria [licenza MIT](vendor/three-LICENSE.txt).
+
+Le forme 3D sono generiche per tipologia di drone, con le misure reali: non sono riproduzioni dei prodotti. Nomi e marchi appartengono ai rispettivi proprietari. Il progetto non è affiliato a loro né approvato da loro.

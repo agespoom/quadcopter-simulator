@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2026 Alessandro Puddinu. PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quadcopter simulator</title>
+<meta name="claude:search" content="3D flight simulator for real quadcopters with a six-degrees-of-freedom physics engine, in English and Italian. Fly twelve drones, from professional survey models to micro whoops, with touch sticks, keyboard or a USB radio controller, and load a photogrammetry mesh (OBJ, GLB, PLY) to fly inside it. FPV drone simulator, simulatore di volo per droni.">
+<meta name="description" content="Fly real drones inside your own 3D surveys. Quadcopter physics simulator in the browser.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" data-ta="view"></canvas>
+
+<header>
+  <div class="seg" role="group" data-ta="modes" id="modes"><button data-m="gps" data-t="gps">GPS</button><button data-m="angle" data-t="angle">Angle</button><button data-m="acro" data-t="acro">Acro</button></div>
+  <div class="r"><button id="pick" data-t="load">Load</button><button id="open" aria-expanded="false" aria-controls="panel" data-t="menu">Menu</button></div>
+  <input type="file" id="file" multiple hidden>
+</header>
+<dl id="tele">
+  <dt data-t="height">Height</dt><dd id="tz"></dd>
+  <dt data-t="speed">Speed</dt><dd id="tv"></dd>
+  <dt data-t="climb">Vertical</dt><dd id="tw"></dd>
+  <dt data-t="tiltNow">Tilt</dt><dd id="ta"></dd>
+  <dt data-t="power">Power</dt><dd id="tp"></dd>
+  <dt data-t="battery">Battery</dt><dd id="tb"></dd>
+  <dt data-t="display">Display</dt><dd id="tf">- fps</dd>
+</dl>
+<svg id="mot" viewBox="0 0 112 128" role="img" data-ta="rpm"></svg>
+<button id="snd" data-ta="sound"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+<div id="msg" role="alert" hidden><div id="msgt"></div><button id="again" data-t="restart">Restart</button></div>
+
+<div id="bot">
+  <div class="stick" id="sl"><span id="sll"></span><i></i></div>
+  <div id="mid"><button id="cam"></button><button id="res" data-t="restart">Restart</button></div>
+  <div class="stick" id="sr"><span data-t="stickMove">forward / sideways</span><i></i></div>
+</div>
+
+<div id="place" hidden>
+  <b id="pn"></b><p data-t="placeHint"></p>
+  <div class="row"><button id="up" data-t="straighten">Turn upright</button><button id="go" data-t="flyHere">Fly from here</button></div>
+</div>
+<div id="busy" role="status" hidden><span id="bt"></span><div><i id="bp"></i></div></div>
+<div id="note" role="status" hidden></div>
+
+<aside id="panel" hidden data-ta="menu">
+  <div class="top"><h1 data-t="title">Quadcopter simulator</h1><button id="close" data-t="close">Close</button></div>
+  <label for="lang">Language / Lingua</label><select id="lang"><option value="en">English</option><option value="it">Italiano</option></select>
+
+  <h2 data-t="scene">Scene</h2>
+  <p id="scst"></p>
+  <div class="two"><button id="pick2" data-t="loadSurvey"></button><button id="last" hidden></button><button id="move" data-t="moveStart" hidden></button><button id="home" data-t="goHome" hidden></button></div>
+  <div id="scopt" hidden>
+    <label for="axis" data-t="axis"></label><select id="axis"><option value="auto" data-t="auto"></option><option value="z" data-t="zUp"></option><option value="y" data-t="yUp"></option><option value="-z" data-t="zDown"></option><option value="-y" data-t="yDown"></option></select>
+    <label for="unit" data-t="unit"></label><select id="unit"><option value="1" data-t="m"></option><option value="0.01" data-t="cm"></option><option value="0.001" data-t="mm"></option><option value="0.3048" data-t="ft"></option></select>
+  </div>
+
+  <h2 data-t="drone">Drone</h2>
+  <label for="model" data-t="model"></label><select id="model"></select>
+  <p id="minfo"></p><p id="mest"></p>
+  <label for="load"><span data-t="payload"></span> <b id="loadv"></b></label><input type="range" id="load" min="0" max="100" step="5">
+  <label for="tilt"><span data-t="camAngle"></span> <b id="tiltv"></b></label><input type="range" id="tilt" min="-90" max="50" step="5">
+
+  <h2 data-t="flight">Flight conditions</h2>
+  <label for="wind"><span data-t="wind"></span> <b id="windv"></b></label><input type="range" id="wind" min="0" max="18" step="0.5">
+  <label for="from"><span data-t="from"></span> <b id="fromv"></b></label><input type="range" id="from" min="0" max="345" step="15">
+  <label for="turb"><span data-t="turb"></span> <b id="turbv"></b></label><input type="range" id="turb" min="0" max="40" step="1">
+  <label for="slow"><span data-t="time"></span> <b id="slowv"></b></label><input type="range" id="slow" min="10" max="100" step="10">
+
+  <h2 data-t="rc">USB radio controller</h2>
+  <p id="rcst"></p>
+  <select id="rcsel" data-ta="rcWhich" hidden></select>
+  <div id="rcax"></div>
+  <button id="rccal" hidden></button>
+  <div id="rcact" hidden></div>
+
+  <h2 data-t="audio">Audio</h2>
+  <label for="vol"><span data-t="volume"></span> <b id="volv"></b></label><input type="range" id="vol" min="0" max="100" step="5">
+
+  <h2 data-t="graphics">Graphics</h2>
+  <label for="qual" data-t="quality"></label><select id="qual"><option value="auto" data-t="auto"></option><option value="max" data-t="max"></option><option value="low" data-t="low"></option></select>
+  <label for="tex" data-t="texSide"></label><select id="tex"><option value="2048">2048 px</option><option value="4096">4096 px</option><option value="8192">8192 px</option><option value="16384">16384 px</option></select>
+  <p id="gpu"></p>
+
+  <h2 data-t="fail">Fail a motor in flight</h2>
+  <div id="fail"><button data-i="0" data-t="fl"></button><button data-i="1" data-t="fr"></button><button data-i="3" data-t="bl"></button><button data-i="2" data-t="br"></button></div>
+  <h2 data-t="effects">Physical effects</h2>
+  <div id="fx"></div>
+
+  <h2 data-t="howTo">How to fly</h2>
+  <ul><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li><li data-t="how4"></li><li data-t="how5"></li><li data-t="how6"></li></ul>
+  <h2 data-t="formats">Which files can be loaded</h2>
+  <ul><li data-t="fm1"></li><li data-t="fm2"></li><li data-t="fm3"></li></ul>
+  <h2 data-t="about">What it computes</h2>
+  <ul><li data-t="ab1"></li><li data-t="ab2"></li><li data-t="ab3"></li><li data-t="ab4"></li><li data-t="ab5"></li><li data-t="ab6"></li></ul>
+  <p data-t="note"></p>
+  <p data-t="credit"></p>
+</aside>
+
+<div id="wiz" role="dialog" aria-modal="true" aria-labelledby="wh" hidden>
+  <h2 id="wh"></h2><p id="wp"></p>
+  <svg viewBox="0 0 220 90" aria-hidden="true"><g fill="#eef1ef" stroke="#18232b" stroke-width="1.5"><circle cx="60" cy="45" r="38"/><circle cx="160" cy="45" r="38"/></g><circle id="wl" cx="60" cy="45" r="13" fill="#18232b"/><circle id="wr" cx="160" cy="45" r="13" fill="#18232b"/></svg>
+  <div class="row"><button id="wstop" data-t="cancel">Cancel</button><button id="wnext"></button></div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/drones.js"></script>
+<script src="js/mesh.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
