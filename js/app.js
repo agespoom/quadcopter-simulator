@@ -1,7 +1,7 @@
 /* The program: scene, controls, radio controller, survey loading, drawing loop. */
 {
 const $ = id => document.getElementById(id), {Quad, Pilot, MODELS} = QuadEngine, {t: tr, fmt} = I18N, T3 = THREE;
-const DEF = {model: 'm3e', wind: 4, from: 315, turb: 15, load: 0, slow: 100, fx: {ground: true, vortex: true, gyro: true, blade: true}, arrows: true, mode: 'gps', cam: 0, tilt: null, qual: 'auto', tex: 0, vol: 60, snd: true};
+const DEF = {model: 'm3e', wind: 4, from: 315, turb: 15, load: 0, slow: 100, endless: false, fx: {ground: true, vortex: true, gyro: true, blade: true, shelter: true, nav: true}, arrows: true, mode: 'gps', cam: 0, tilt: null, qual: 'auto', tex: 0, vol: 60, snd: true};
 
 const start = data => {
 const C = Object.assign({}, DEF, data && data.C); if (!MODELS[C.model]) C.model = DEF.model; C.fx = Object.assign({}, DEF.fx, C.fx);
@@ -77,7 +77,7 @@ windArrow = arrow(0x1c5fa8); sc.add(windArrow);
 
 // ---------- simulation ----------
 const q = new Quad(C.model); q.obstacles = obs; const p = new Pilot(q); p.mode = C.mode;
-const apply = () => { q.wind.speed = C.wind; q.wind.from = C.from; q.wind.turb = C.turb/100; q.setPayload(q.P.pay*C.load/100); q.fx = C.fx; };
+const apply = () => { q.wind.speed = C.wind; q.wind.from = C.from; q.wind.turb = C.turb/100; q.setPayload(q.P.pay*C.load/100); q.fx = C.fx; q.endless = C.endless; };
 let SC = null;
 const reset = (air) => { if (SC) { const t = SC.start; q.z0 = q.groundZ = t[2]; q.reset([t[0], t[1], t[2]+q.P.h+(air ? 4 : .03)], SC.yaw, air); } else q.reset(air ? [0, 0, 4] : [0, 0, 0], Math.PI/2, air); p.reset(); p.landed = !air; ks.thr = ks.yaw = 0; if (C.mode === 'acro') { sticks.sl.y = -1; place(sticks.sl); } acc = 0; $('msg').hidden = true; camP = null; ui(); };
 const ks = {roll: 0, pitch: 0, yaw: 0, thr: 0}, keys = new Set(); let acc = 0, camP = null;
@@ -91,7 +91,7 @@ for (const id of ['sl', 'sr']) {
   el.addEventListener('pointerdown', e => { s.id = e.pointerId; el.setPointerCapture(e.pointerId); mv(e); });
   el.addEventListener('pointermove', e => { if (e.pointerId === s.id) mv(e); });
   const up = e => { if (e.pointerId !== s.id) return; s.id = null; s.x = 0; if (!(id === 'sl' && C.mode === 'acro')) s.y = 0; place(s); };
-  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
 }
 const ex = x => .55*x + .45*x*x*x;
 const read = h => {
@@ -118,8 +118,9 @@ rc.save = () => { rc.store[rc.id] = rc.cal; try { localStorage.setItem(KEY, JSON
 rc.pads = () => { try { return [...navigator.getGamepads()].filter(g => g && g.connected && g.axes.length >= 2); } catch (e) { rc.blocked = true; return []; } };
 rc.live = {n: '', t: 0};
 rc.poll = () => {
-  const L = rc.pads(), g = L.find(x => x.index === rc.idx) || L.find(x => rc.store[x.id]) || L.find(x => /dji|2ca3/i.test(x.id)) || L.find(x => x.axes.length >= 4) || L[0];
-  if (!g) { if (rc.id) { rc.id = rc.idx = rc.cal = null; endWiz(); if (C.mode !== 'gps') setMode('gps'); for (const s of [sticks.sl, sticks.sr]) { s.x = s.y = 0; place(s); } rcui(L); } else if (rc.blocked && !rc.told) { rc.told = 1; rcui(L); } return null; }
+  const L = rc.pads(), g = rc.lost && performance.now()-rc.lost < 1e4 ? L.find(x => x.id === rc.id) : L.find(x => x.index === rc.idx) || L.find(x => rc.store[x.id]) || L.find(x => /dji|2ca3/i.test(x.id)) || L.find(x => x.axes.length >= 4) || L[0];
+  if (!g) { if (rc.id) return rc.gap(L); if (rc.blocked && !rc.told) { rc.told = 1; rcui(L); } return null; }
+  if (rc.lost) { const s = (performance.now()-rc.lost)/1000; rc.lost = 0; rc.cuts.n++; rc.cuts.s = s; rc.cuts.at = new Date(); $('sig').hidden = true; if (rc.was && !q.crash) setMode(rc.was); rc.was = null; rc.prev = {}; rc.live.n = ''; }
   const names = L.map(x => x.index + x.id).join('|');
   if (g.id !== rc.id || g.index !== rc.idx || names !== rc.live.n) { rc.live.n = names; const nw = g.id !== rc.id; rc.id = g.id; rc.idx = g.index; rc.cal = rc.store[g.id] || null; rc.learn = null; rcui(L); if (nw && !rc.cal && !rc.asked) { rc.asked = true; startWiz(); } }
   const ax = [...g.axes], bt = g.buttons.map(b => b.pressed || b.value > .5);
@@ -129,8 +130,14 @@ rc.poll = () => {
   if (rc.learn) { const l = rc.learn; l.ax ||= ax; l.bt ||= bt; const used = FN.map(f => rc.cal.map[f].a), b = bt.findIndex((x, i) => x && !l.bt[i]), a = ax.findIndex((x, i) => !used.includes(i) && Math.abs(x-l.ax[i]) > .4);
     l.bt = bt; if (b >= 0 || a >= 0) { rc.cal.act[l.k] = b >= 0 ? {b} : {a, v: ax[a]}; rc.prev[l.k] = true; rc.learn = null; rc.save(); rcui(L); } return norm4(ax); }
   for (const k in rc.cal.act) { const t = rc.cal.act[k], on = t.b != null ? !!bt[t.b] : Math.abs(ax[t.a]-t.v) < .25; if (on && rc.prev[k] === false) ACT[k][1](); rc.prev[k] = on; }
-  const v = norm4(ax);
-  return v;
+  return rc.last = norm4(ax);
+};
+// The browser may lose sight of the controller for an instant: keep the last command for a moment, then hover, and take the flight back as soon as it returns
+rc.cuts = {n: 0, s: 0, at: null}; rc.lost = 0;
+rc.gap = L => {
+  const now = performance.now(); if (!rc.lost) rc.lost = now; const t = now-rc.lost; if (t < 250) return rc.wiz ? null : rc.last || null;
+  if ($('sig').hidden) { $('sig').hidden = false; $('sig').textContent = tr('rcLost'); endWiz(); if (rc.cal && C.mode !== 'gps') { const m = C.mode; setMode('gps'); rc.was = m; } for (const s of [sticks.sl, sticks.sr]) { s.x = s.y = 0; place(s); } rcui(L); }
+  return null;
 };
 const norm4 = ax => { const o = {}; for (const f of FN) { const m = rc.cal.map[f], x = ax[m.a] - m.mid; let v = Math.max(-1, Math.min(1, (x > 0 ? x/(m.hi-m.mid) : x/(m.mid-m.lo))*m.s)); const d = f === 'thr' && C.mode !== 'acro' ? .06 : f === 'thr' ? 0 : .03; o[f] = Math.abs(v) < d ? 0 : (v - Math.sign(v)*d)/(1-d); } return o; };
 const STEP = [['w0', 'all'], ['w1', 'thr', 'wl', 0, -24], ['w2', 'yaw', 'wl', 24, 0], ['w3', 'pitch', 'wr', 0, -24], ['w4', 'roll', 'wr', 24, 0], ['w5', 'mid']]; // text key, function, stick, x, y
@@ -152,7 +159,8 @@ $('wnext').onclick = () => { const w = rc.wiz; if (!w || !w.cur) return;
 $('wstop').onclick = endWiz; $('rccal').onclick = startWiz;
 $('rcsel').onchange = e => { rc.idx = +e.target.value; rc.id = null; };
 const rcui = L => {
-  $('rcst').textContent = rc.blocked ? tr('rcBlocked') : rc.id ? tr(rc.cal ? 'rcReady' : 'rcTodo', {n: rc.id.replace(/\s*\(.*\)/, '')}) : tr('rcNone');
+  $('rccut').hidden = !rc.cuts.n; if (rc.cuts.n) $('rccut').textContent = tr('rcCuts', {n: rc.cuts.n, s: fmt(rc.cuts.s, 1), t: rc.cuts.at.toLocaleTimeString(I18N.lang)});
+  $('rcst').textContent = rc.blocked ? tr('rcBlocked') : rc.lost ? tr('rcLost') : rc.id ? tr(rc.cal ? 'rcReady' : 'rcTodo', {n: rc.id.replace(/\s*\(.*\)/, '')}) : tr('rcNone');
   const g = L.find(x => x.index === rc.idx); $('rcax').innerHTML = g ? g.axes.map(() => '<div><i></i></div>').join('') : ''; $('rccal').hidden = !g; $('rccal').textContent = tr(rc.cal ? 'rcAgain' : 'rcCal');
   $('rcsel').hidden = L.length < 2; $('rcsel').replaceChildren(...L.map(x => new Option(x.id, x.index, false, x.index === rc.idx)));
   $('rcact').hidden = !rc.cal; if (rc.cal) $('rcact').innerHTML = Object.entries(ACT).map(([k, [n]]) => { const u = rc.cal.act[k]; return `<button data-k="${k}">${tr(n)}<b>${rc.learn?.k === k ? tr('rcPress') : u ? (u.b != null ? tr('rcBtn', {n: u.b+1}) : tr('rcSw', {n: u.a+1})) : tr('rcAssign')}</b></button>`; }).join('');
@@ -169,18 +177,20 @@ const ui = () => {
   $('cam').textContent = tr('cam', {v: tr('cam'+C.cam)});
   for (const i of ['wind', 'from', 'turb', 'load', 'slow', 'model', 'qual', 'tex', 'vol']) $(i).value = C[i]; $('tilt').value = tiltOf(); $('tiltv').textContent = tiltOf() + '°';
   $('windv').textContent = fmt(C.wind, 1) + ' m/s (' + Math.round(C.wind*3.6) + ' km/h)'; $('fromv').textContent = tr('dirs').split(' ')[Math.round(C.from/45)%8] + ' ' + C.from + '°'; $('turbv').textContent = C.turb + '%';
-  $('loadv').textContent = fmt(q.payload*1000, q.P.pay < .03 ? 1 : 0) + ' g'; $('slowv').textContent = C.slow + '%';
+  $('endless').checked = C.endless; $('loadv').textContent = fmt(q.payload*1000, q.P.pay < .03 ? 1 : 0) + ' g'; $('slowv').textContent = C.slow + '%';
   document.querySelectorAll('#fail button').forEach(b => b.setAttribute('aria-pressed', !!q.dead[b.dataset.i]));
 };
 const lists = () => { // lists that depend on the language
   $('model').innerHTML = [...new Set(Object.values(MODELS).map(m => m.group))].map(g => `<optgroup label="${tr(g)}">` + Object.entries(MODELS).filter(([, m]) => m.group === g).map(([k, m]) => `<option value="${k}">${m.name}</option>`).join('') + '</optgroup>').join('');
-  $('fx').innerHTML = [['ground', 'fxGround'], ['vortex', 'fxVortex'], ['gyro', 'fxGyro'], ['blade', 'fxBlade'], ['arrows', 'fxArrows']].map(([k, n]) => `<label class="ck"><input type="checkbox" id="fx-${k}" ${(k === 'arrows' ? C.arrows : C.fx[k]) ? 'checked' : ''}>${tr(n)}</label>`).join(''); $('snd').title = tr('soundTip'); $('lang').value = I18N.lang; };
+  $('fx').innerHTML = [['ground', 'fxGround'], ['vortex', 'fxVortex'], ['gyro', 'fxGyro'], ['blade', 'fxBlade'], ['shelter', 'fxShelter'], ['nav', 'fxNav'], ['arrows', 'fxArrows']].map(([k, n]) => `<label class="ck"><input type="checkbox" id="fx-${k}" ${(k === 'arrows' ? C.arrows : C.fx[k]) ? 'checked' : ''}>${tr(n)}</label>`).join(''); $('snd').title = tr('soundTip'); $('lang').value = I18N.lang;
+  const cs = $('citysel').value || 'helsinki', rn = new Intl.DisplayNames([I18N.lang], {type: 'region'}); $('citysel').innerHTML = [...new Set(Object.values(CITIES).map(c => c.group))].map(g => `<optgroup label="${rn.of((g || 'fi').toUpperCase())}">` + Object.entries(CITIES).filter(([, c]) => c.group === g).map(([k, c]) => `<option value="${k}">${c.name}</option>`).join('') + '</optgroup>').join(''); $('citysel').value = cs; };
 I18N.paint(); lists();
 $('lang').onchange = e => { I18N.setLang(e.target.value); lists(); ui(); info(); rcui(rc.pads()); world(); lastBtn(last); hud = 1; };
 $('fx').onchange = e => { const k = e.target.id.slice(3); if (k === 'arrows') C.arrows = e.target.checked; else C.fx[k] = e.target.checked; };
 for (const i of ['wind', 'from', 'turb', 'load', 'slow']) $(i).oninput = e => { C[i] = +e.target.value; apply(); ui(); };
 $('model').onchange = e => { C.model = e.target.value; C.tilt = null; q.setModel(C.model); apply(); build(); reset(true); };
 $('tilt').oninput = e => { C.tilt = +e.target.value; ui(); };
+$('endless').onchange = e => { C.endless = e.target.checked; apply(); hud = 1; };
 $('modes').onclick = e => { const m = e.target.dataset.m; if (m) setMode(m); };
 $('fail').onclick = e => { const i = e.target.dataset.i; if (i == null) return; q.dead[i] = q.dead[i] ? 0 : 1; if (q.dead[i]) show(false); ui(); };
 $('cam').onclick = () => { C.cam = (C.cam+1)%4; camP = null; ui(); };
@@ -207,7 +217,7 @@ const texOf = async (blob, max) => { // decodes off the main thread and shrinks 
   if (k < 1) { const w = Math.round(b.width*k), h = Math.round(b.height*k); let n; try { n = await createImageBitmap(b, {resizeWidth: w, resizeHeight: h, resizeQuality: 'high', ...o}); } catch (e) {} if (!n || n.width !== w) { n = document.createElement('canvas'); n.width = w; n.height = h; n.getContext('2d').drawImage(b, 0, 0, w, h); } b.close(); b = n; }
   const t = new T3.Texture(b); t.flipY = false; t.colorSpace = T3.SRGBColorSpace; t.anisotropy = PHONE ? 4 : ren.capabilities.getMaxAnisotropy(); t.generateMipmaps = true; t.minFilter = T3.LinearMipmapLinearFilter; t.wrapS = t.wrapT = T3.RepeatWrapping; t.needsUpdate = true; t.px = b.width*b.height; return t; };
 const drop = () => { if (!SC) return; sc.remove(SC.g); if (SC.city) { SC.city.dispose(); SC = null; return; } const ts = new Set(); SC.g.traverse(o => { if (o.geometry) { o.geometry.dispose(); if (o.material.map) ts.add(o.material.map); o.material.dispose(); } }); ts.forEach(t => t.dispose()); SC = null; };
-const world = () => { const on = !SC; land.visible = on; base2.visible = !on; sun.castShadow = on; q.obstacles = on ? obs : []; q.collider = SC ? SC.col : null; q.floor = 0; if (on) { q.z0 = q.groundZ = 0; } sc.fog.color.set(on ? 0xc3dbe6 : 0xcfdde2); const d = SC ? Math.hypot(SC.dim[0], SC.dim[1]) : 0; sc.fog.near = on ? 90 : 250+d; sc.fog.far = on ? 900 : 1400+3*d; const ct = SC && SC.city; if (ct) { q.floor = -20; sc.fog.near = 1500; sc.fog.far = 7000; } base2.position.z = ct ? -14 : 0; base2.scale.setScalar(ct ? 8 : 1); base2.material.color.set(ct ? 0x6f8a93 : 0x9aa08f); cam.far = ct ? 14000 : 3000; $('credit2').hidden = !ct; $('credit2').textContent = ct ? ct.cfg.credit : ''; $('placesel').hidden = !ct; $('up').hidden = !!ct;
+const world = () => { const on = !SC; land.visible = on; base2.visible = !on; sun.castShadow = on; q.obstacles = on ? obs : []; q.collider = SC ? SC.col : null; q.floor = 0; if (on) { q.z0 = q.groundZ = 0; } sc.fog.color.set(on ? 0xc3dbe6 : 0xcfdde2); const d = SC ? Math.hypot(SC.dim[0], SC.dim[1]) : 0; sc.fog.near = on ? 90 : 250+d; sc.fog.far = on ? 900 : 1400+3*d; const ct = SC && SC.city; q.alt = ct ? Math.max(0, ct.cfg.h-45) : 0; if (ct) { q.floor = ct.cfg.sea ? -30 : -400; base2.visible = !!ct.cfg.sea; sc.fog.near = 1500; sc.fog.far = 7000; } base2.position.z = ct ? 2-ct.cfg.h : 0; base2.scale.setScalar(ct ? 8 : 1); base2.material.color.set(ct ? 0x6f8a93 : 0x9aa08f); cam.far = ct ? 14000 : 3000; $('credit2').hidden = !ct; $('credit2').textContent = ct ? ct.cfg.credit : ''; $('placesel').hidden = !ct; $('up').hidden = !!ct;
   $('move').hidden = $('home').hidden = on; $('scopt').hidden = on || !!ct; $('scst').textContent = on ? tr('demoScene') : ct ? tr('cityInfo', {n: SC.name}) : tr('sceneInfo', {n: SC.name, d: dims(SC.dim), t: fmt(SC.tris/1e6, 2)}); };
 const dims = d => d.map(x => fmt(x, x < 10 ? 1 : 0)).join(' × ');
 const openFiles = async (files, opt = {}, again = false) => {
@@ -245,24 +255,28 @@ cv.addEventListener('webglcontextlost', e => { e.preventDefault(); note2(tr('wa_
 // choosing the take-off point: rotate, move, zoom
 const setStart = p => { SC.start = [p[0], p[1], p[2]]; let z = p[2]; for (const r of q.rot) { const h = SC.col.ray([p[0]+r[0], p[1]+r[1], p[2]+.5], [0, 0, -1], 1); if (h && h.n[2] > .5) z = Math.max(z, h.p[2]); } SC.start[2] = z; };
 const openCity = async key => { // a whole city, streamed while flying
-  if (job) return; show(false); job = true; busy(tr('s_city'), .3); const c = await City.open(T3, ren, key, PHONE); job = null; busy(null); if (!c) { note2(tr('er_city')); return; }
-  drop(); SC = {city: c, g: c.group, dim: [900, 900, 60], name: c.cfg.name, tris: 0, px: 0, col: Object.assign(c.col, {r: touchR()}), start: [0, 0, 5], yaw: Math.PI/2}; sc.add(c.group); C.wind = 0; world(); apply();
+  if (job) return; show(false); job = true; busy(tr('s_city'), .3); const c = await City.open(T3, ren, key, PHONE, worker); job = null; busy(null); if (!c) { note2(tr('er_city', {n: CITIES[key].name})); return; }
+  drop(); SC = {city: c, g: c.group, dim: [900, 900, 60], name: c.cfg.name, tris: 0, px: 0, col: Object.assign(c.col, {r: touchR()}), start: [0, 0, 5], yaw: Math.PI/2, seek: 1}; sc.add(c.group); C.wind = 0; world(); apply();
   $('placesel').replaceChildren(...c.cfg.places.map(([n], i) => new Option(n, i))); place2(true); ui(); };
-$('city').onclick = () => openCity('helsinki');
-$('placesel').onchange = e => { const [, lat, lon] = SC.city.cfg.places[e.target.value], p = SC.city.local(lat, lon); SC.start = [p[0], p[1], 5]; orb.t.set(p[0], p[1], 20); orb.r = 600; };
+$('city').onclick = () => openCity($('citysel').value);
+// at the chosen place, follow the height of the ground while the pieces arrive
+const seek = () => { if (!SC.city || !SC.seek || SC.seek++ % 15) return; const z = SC.city.coarse(SC.start[0], SC.start[1]); if (z == null) return; orb.t.z += z-SC.start[2]; SC.start[2] = z; if (!SC.city.loading && SC.seek > 90) SC.seek = 0; };
+$('placesel').onchange = e => { const [, lat, lon] = SC.city.cfg.places[e.target.value], p = SC.city.local(lat, lon); SC.start = [p[0], p[1], 5]; orb.t.set(p[0], p[1], 20); orb.r = 600; SC.seek = 1; };
 let wait = 0, still = 0; // the flight pauses while the ground under the drone is still arriving
 const under = () => { if (!SC.city) return true; const h = SC.col.ray([q.s[0], q.s[1], q.s[2]+.5], [0, 0, -1], 1e3); return !!h || !SC.city.loading; };
 const land2 = () => { // the final ground height is known only once the finest pieces are in
   const c = SC.city; if (!wait) return; still = c.loading ? 0 : still+1; wait++; const h = c.col.ray([SC.start[0], SC.start[1], 600], [0, 0, -1], 1200); if ((still > 12 && h) || (wait > 1200 && h)) { wait = 0; setStart(h.p); reset(false); busy(null); } else if (wait > 1800 || still > 90) { wait = 0; busy(null); note2(tr('er_cityHere')); place2(true); } };
-const place2 = on => { placing = on; document.body.classList.toggle('placing', on); $('place').hidden = !on; pin.visible = on; ship.visible = !on; shadow.visible = windArrow.visible = false; if (on) { $('msg').hidden = true; $('pn').textContent = SC.city ? SC.name : SC.name + ', ' + dims(SC.dim) + ' m'; const D = Math.hypot(...SC.dim); if (SC.city) orb.t.set(SC.start[0], SC.start[1], 20); else orb.t.set(0, 0, SC.dim[2]*.3); orb.r = D*.75/Math.min(1, cam.aspect*1.1); orb.a = -2; orb.e = .8; } };
-const fly = () => { SC.yaw = orb.a+Math.PI; place2(false); reset(false); if (SC.city) { SC.start[2] = SC.city.coarse(SC.start[0], SC.start[1]) ?? SC.start[2]; wait = 1; still = 0; busy(tr('s_near'), .6); } try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (e) {} }; $('go').onclick = fly;
+const place2 = on => { placing = on; document.body.classList.toggle('placing', on); $('place').hidden = !on; pin.visible = on; ship.visible = !on; shadow.visible = windArrow.visible = false; if (on) { $('msg').hidden = true; $('pn').textContent = SC.city ? SC.name : SC.name + ', ' + dims(SC.dim) + ' m'; const D = Math.hypot(...SC.dim); if (SC.city) orb.t.set(SC.start[0], SC.start[1], SC.start[2]+15); else orb.t.set(0, 0, SC.dim[2]*.3); orb.r = D*.75/Math.min(1, cam.aspect*1.1); orb.a = -2; orb.e = .8; } };
+const fly = () => { SC.yaw = orb.a+Math.PI; place2(false); reset(false); if (SC.city) { SC.start[2] = SC.city.coarse(SC.start[0], SC.start[1]) ?? SC.start[2]; wait = 1; still = 0; busy(tr('s_near'), .6); } awake(); }; $('go').onclick = fly;
+// a radio controller does not count as activity for the computer: ask it to stay awake
+const awake = () => { try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (e) {} }; addEventListener('pointerup', awake, {once: true}); document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); });
 const orbit = () => { orb.e = Math.max(.03, Math.min(1.55, orb.e)); orb.r = Math.max(.5, Math.min(4000, orb.r)); cam.up.set(0, 0, 1); cam.fov = 50; cam.position.set(orb.t.x+orb.r*Math.cos(orb.e)*Math.cos(orb.a), orb.t.y+orb.r*Math.cos(orb.e)*Math.sin(orb.a), orb.t.z+orb.r*Math.sin(orb.e)); cam.near = Math.max(.03, orb.r*.004); cam.lookAt(orb.t); cam.updateProjectionMatrix(); cam.near = .03; pin.position.set(...SC.start); pin.scale.setScalar(orb.r*.022); };
 const slide = (dx, dy) => { const k = orb.r*.93/innerHeight, c = Math.cos(orb.a), n = Math.sin(orb.a), u = Math.sin(orb.e); orb.t.x += (n*dx - c*dy*u)*k; orb.t.y += (-c*dx - n*dy*u)*k; orb.t.z += dy*k*Math.cos(orb.e); };
 let tap = null, pinch = 0;
 cv.addEventListener('pointerdown', e => { if (!placing) return; cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); tap = pts.size === 1 && e.button === 0 ? [e.clientX, e.clientY] : null; pinch = 0; });
 cv.addEventListener('pointermove', e => { const o = pts.get(e.pointerId); if (!placing || !o) return; const dx = e.clientX-o[0], dy = e.clientY-o[1]; if (tap && Math.hypot(e.clientX-tap[0], e.clientY-tap[1]) > 7) tap = null; pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 1) { if (tap) return; if (e.buttons & 6 || e.shiftKey) slide(dx, dy); else { orb.a -= dx*.006; orb.e += dy*.006; } } else if (pts.size === 2) { slide(dx/2, dy/2); const [a, b] = [...pts.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if (pinch) orb.r *= pinch/d; pinch = d; } });
-const lift = e => { pts.delete(e.pointerId); pinch = 0; if (!placing || !tap || e.type !== 'pointerup') return; tap = null; orbit(); cam.updateMatrixWorld(); const v = new T3.Vector3(e.clientX/innerWidth*2-1, 1-e.clientY/innerHeight*2, .5).unproject(cam).sub(cam.position).normalize(), h = SC.city ? SC.city.pick(cam, e.clientX/innerWidth*2-1, 1-e.clientY/innerHeight*2) : SC.col.ray(cam.position.toArray(), v.toArray(), 1e5); if (h) { if (h.n[2] < .6 && !SC.city) note2(tr('wa_steep')); else { setStart(h.p); $('note').hidden = true; } } };
+const lift = e => { pts.delete(e.pointerId); pinch = 0; if (!placing || !tap || e.type !== 'pointerup') return; tap = null; orbit(); cam.updateMatrixWorld(); const v = new T3.Vector3(e.clientX/innerWidth*2-1, 1-e.clientY/innerHeight*2, .5).unproject(cam).sub(cam.position).normalize(), h = SC.city ? SC.city.pick(cam, e.clientX/innerWidth*2-1, 1-e.clientY/innerHeight*2) : SC.col.ray(cam.position.toArray(), v.toArray(), 1e5); if (h) { if (h.n[2] < .6 && !SC.city) note2(tr('wa_steep')); else { SC.seek = 0; setStart(h.p); $('note').hidden = true; } } };
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift); cv.addEventListener('contextmenu', e => e.preventDefault()); cv.addEventListener('wheel', e => { if (placing) { e.preventDefault(); orb.r *= Math.exp(e.deltaY*.0012); } }, {passive: false});
 
 // ---------- audio: starts at the first tap, as browsers require ----------
@@ -287,9 +301,10 @@ const perf = () => { const now = performance.now(); pf.n++; if (!pf.t || now-pf.
 // ---------- drawing ----------
 let then = 0, hud = 0, spin = 0;
 const frame = (dt) => {
-  if (placing) { orbit(); sky.position.copy(cam.position); if (SC.city) SC.city.update(cam, ren, null); ren.render(sc, cam); perf(dt); hear(true); return; }
+  if (placing) { seek(); orbit(); sky.position.copy(cam.position); if (SC.city) SC.city.update(cam, ren, null, undefined, true); ren.render(sc, cam); perf(dt); hear(true); return; }
   const sl = C.slow/100; read(dt); acc += dt*sl; let n = 0;
   if (SC && SC.city && (wait || !under())) acc = 0;
+  else if (SC && SC.city && p.landed && !q.crash && q.t > .1 && Math.abs(q.s[2]-q.P.h-q.groundZ) > .2) { const h = SC.col.ray([q.s[0], q.s[1], q.s[2]+40], [0, 0, -1], 300); if (h) { const y = SC.yaw; setStart(h.p); SC.yaw = q.yaw(); reset(false); SC.yaw = y; } } // finer ground arrived under the resting drone
   while (acc >= .001 && n++ < 60) { q.step(p.step(.001)); if (q.out.hit > hitMax) hitMax = q.out.hit; acc -= .001; } if (n >= 60) acc = 0;
   const s = q.s, a = q.P.arm; ship.position.set(s[0], s[1], s[2]); ship.quaternion.set(s[7], s[8], s[9], s[6]);
   props.forEach((r, i) => { const w = s[13+i]; r.a += r.dir*Math.min(w*dt*sl, 1.1); r.bl.rotation.z = r.a; r.disc.material.opacity = Math.min(.3, w/1500); r.bl.visible = w*sl < 500; });
@@ -306,9 +321,9 @@ const frame = (dt) => {
   cam.near = Math.max(.006, Math.min(.03, a*.25)); cam.updateProjectionMatrix();
   const e = Math.max(6, Math.min(s[2]*1.2+6, 40)), sc2 = sun.shadow.camera; if (Math.abs(sc2.right-e) > 1.5) { sc2.left = sc2.bottom = -e; sc2.right = sc2.top = e; sc2.near = 1; sc2.far = 220; sc2.updateProjectionMatrix(); }
   sun.target.position.set(s[0], s[1], Math.max(s[2]*.5, 0)); sun.position.copy(sun.target.position).add(SD);
-  sky.position.copy(cam.position); if (SC && SC.city) { SC.city.update(cam, ren, wait ? [SC.start[0], SC.start[1], SC.start[2]+4] : q.s); land2(); } shade(); ren.render(sc, cam); perf(dt); hear(false);
+  sky.position.copy(cam.position); if (SC && SC.city) { SC.city.update(cam, ren, wait ? [SC.start[0], SC.start[1], SC.start[2]+4] : q.s, wait ? undefined : [s[3], s[4], s[5]], !!wait); land2(); } shade(); ren.render(sc, cam); perf(dt); hear(false);
   if ((hud += dt) > .1) { hud = 0;
-    $('tz').textContent = fmt(Math.max(0, s[2]-q.groundZ-q.P.h), 1) + ' m'; $('tv').textContent = fmt(Math.hypot(s[3], s[4]), 1) + ' m/s'; $('tw').textContent = fmt(Math.abs(s[5]) < .05 ? 0 : s[5], 1) + ' m/s'; $('ta').textContent = Math.round(Math.acos(Math.max(-1, Math.min(1, q.up())))*57.3) + '°'; $('tp').textContent = Math.round(Math.max(0, q.V*q.Ib)) + ' W'; $('tb').textContent = Math.round(q.soc*100) + '% ' + fmt(q.V, 1) + ' V';
+    $('tz').textContent = fmt(Math.max(0, s[2]-q.groundZ-q.P.h), 1) + ' m'; $('tv').textContent = fmt(Math.hypot(s[3], s[4]), 1) + ' m/s'; $('tw').textContent = fmt(Math.abs(s[5]) < .05 ? 0 : s[5], 1) + ' m/s'; $('ta').textContent = Math.round(Math.acos(Math.max(-1, Math.min(1, q.up())))*57.3) + '°'; $('tp').textContent = Math.round(Math.max(0, q.V*q.Ib)) + ' W'; $('tb').textContent = (C.endless ? '∞ ' : Math.round(q.soc*100) + '% ') + fmt(q.V, 1) + ' V';
     const wm = Math.sqrt(q.Tmax/(1.225*q.kT)); for (let i = 0; i < 4; i++) { $('m'+i).setAttribute('stroke-dasharray', Math.min(100, s[13+i]/wm*100) + ' 100'); $('m'+i).setAttribute('stroke', q.dead[i] ? '#ff6b6b' : '#fff'); $('n'+i).textContent = q.dead[i] ? tr('stopped') : fmt(s[13+i]*.00954930, 1) + 'k'; }
     const g = q.crash ? tr('crash', {v: fmt(q.crash.v, 1)}) : q.soc <= 0 ? tr('flat') : ''; if (g && $('msg').hidden) { $('msgt').textContent = g; $('msg').hidden = false; } }
 };

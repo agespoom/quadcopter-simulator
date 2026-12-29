@@ -5,18 +5,18 @@
 'use strict';
 const G = 9.80665, RHO0 = 1.225;
 
-const MODELS = /*MODELS*/{"m350": {"name": "DJI Matrice 350 RTK", "group": "survey", "form": "heavy", "m": 6.47, "arm": 0.4475, "h": 0.27, "I": [0.3239, 0.3628, 0.583], "D": 0.533, "Ct": 0.11, "Cp": 0.04356, "B": 2, "KV": 99.81, "R": 0.7407, "I0": 0.1764, "Imax": 18.28, "Jr": 0.0007, "J0": 0.85, "cells": 12, "Ah": 11.76, "Rb": 0.08078, "Ia": 0.3947, "ch": 0.015, "CdA": [0.04264, 0.04904, 0.07675], "vmax": 23, "climb": 6, "tilt": 30, "rate": 150, "kp": 10, "ka": 4, "pay": 2.73, "dim": [0.81, 0.67, 0.43], "cam": -10, "tough": 4, "hover": 50, "nogps": false, "est": ["hover", "motors"], "top": 23},
-"m4e": {"name": "DJI Matrice 4E", "group": "survey", "form": "fold", "m": 1.219, "arm": 0.2194, "h": 0.075, "I": [0.01467, 0.01643, 0.02641], "D": 0.274, "Ct": 0.11, "Cp": 0.05293, "B": 2, "KV": 521.6, "R": 0.3413, "I0": 0.5487, "Imax": 13.23, "Jr": 5e-05, "J0": 0.85, "cells": 4, "Ah": 6.741, "Rb": 0.03946, "Ia": 0.6579, "ch": 0.015, "CdA": [0.0107, 0.0123, 0.01926], "vmax": 21, "climb": 10, "tilt": 35, "rate": 200, "kp": 15, "ka": 6, "pay": 0.2, "dim": [0.307, 0.3875, 0.1495], "cam": -10, "tough": 5, "hover": 42, "nogps": false, "est": ["motors"], "top": 21},
-"m3e": {"name": "DJI Mavic 3 Enterprise", "group": "survey", "form": "fold", "m": 0.915, "arm": 0.19, "h": 0.055, "I": [0.008262, 0.009254, 0.01487], "D": 0.239, "Ct": 0.11, "Cp": 0.05293, "B": 2, "KV": 594, "R": 0.4426, "I0": 0.6585, "Imax": 10.2, "Jr": 3.2e-05, "J0": 0.85, "cells": 4, "Ah": 5, "Rb": 0.04813, "Ia": 0.5921, "ch": 0.015, "CdA": [0.007959, 0.009153, 0.01433], "vmax": 21, "climb": 8, "tilt": 35, "rate": 200, "kp": 16, "ka": 6, "pay": 0.135, "dim": [0.3475, 0.283, 0.1077], "cam": -10, "tough": 5, "hover": 38, "nogps": false, "est": ["motors"], "top": 21},
-"p4r": {"name": "DJI Phantom 4 RTK", "group": "survey", "form": "shell", "m": 1.391, "arm": 0.175, "h": 0.13, "I": [0.01065, 0.01193, 0.01917], "D": 0.239, "Ct": 0.11, "Cp": 0.05293, "B": 2, "KV": 675.9, "R": 0.3154, "I0": 0.4408, "Imax": 14.31, "Jr": 4e-05, "J0": 0.85, "cells": 4, "Ah": 5.87, "Rb": 0.03021, "Ia": 0.5921, "ch": 0.015, "CdA": [0.02949, 0.03391, 0.05308], "vmax": 16.1, "climb": 6, "tilt": 35, "rate": 150, "kp": 16, "ka": 6, "pay": 0.15, "dim": [0.29, 0.29, 0.196], "cam": -10, "tough": 5, "hover": 28, "nogps": false, "est": ["hover", "motors"], "top": 16.1},
-"mini4": {"name": "DJI Mini 4 Pro", "group": "mini", "form": "fold", "m": 0.249, "arm": 0.1235, "h": 0.035, "I": [0.0009495, 0.001063, 0.001709], "D": 0.152, "Ct": 0.11, "Cp": 0.05293, "B": 2, "KV": 1445, "R": 0.4967, "I0": 0.7861, "Imax": 4.544, "Jr": 3e-06, "J0": 0.85, "cells": 2, "Ah": 2.59, "Rb": 0.03668, "Ia": 0.5263, "ch": 0.015, "CdA": [0.004113, 0.00473, 0.007404], "vmax": 16, "climb": 5, "tilt": 35, "rate": 200, "kp": 20, "ka": 7, "pay": 0.04, "dim": [0.298, 0.373, 0.101], "cam": -10, "tough": 5, "hover": 30, "nogps": false, "est": ["wheelbase", "props", "motors"], "top": 16},
-"neo": {"name": "DJI Neo", "group": "mini", "form": "guard", "m": 0.135, "arm": 0.0575, "h": 0.022, "I": [0.0001116, 0.000125, 0.0002009], "D": 0.0508, "Ct": 0.15, "Cp": 0.09272, "B": 3, "KV": 8488, "R": 0.3897, "I0": 0.4677, "Imax": 5.792, "Jr": 1.6e-07, "J0": 0.95, "cells": 2, "Ah": 1.435, "Rb": 0.03972, "Ia": 0.2632, "ch": 0.1, "CdA": [0.002694, 0.003098, 0.00485], "vmax": 8, "climb": 3, "tilt": 45, "rate": 350, "kp": 24, "ka": 8, "pay": 0.02, "dim": [0.13, 0.157, 0.0485], "cam": -5, "tough": 8, "hover": 18, "nogps": false, "est": ["wheelbase", "motors"], "top": 16},
-"tello": {"name": "Ryze Tello", "group": "mini", "form": "guard", "m": 0.08, "arm": 0.0575, "h": 0.02, "I": [6.613e-05, 7.406e-05, 0.000119], "D": 0.0762, "Ct": 0.11, "Cp": 0.05293, "B": 2, "KV": 5798, "R": 0.3346, "I0": 1.178, "Imax": 3.373, "Jr": 2.4e-07, "J0": 0.85, "cells": 1, "Ah": 1.1, "Rb": 0.01655, "Ia": 0.2632, "ch": 0.015, "CdA": [0.005799, 0.006669, 0.01044], "vmax": 8, "climb": 2, "tilt": 25, "rate": 200, "kp": 20, "ka": 7, "pay": 0.02, "dim": [0.098, 0.0925, 0.041], "cam": -5, "tough": 8, "hover": 11.5, "nogps": true, "est": ["wheelbase", "hover", "motors"], "top": 8},
-"avata2": {"name": "DJI Avata 2", "group": "fpv", "form": "duct", "m": 0.377, "arm": 0.075, "h": 0.03, "I": [0.0005302, 0.0005938, 0.0009543], "D": 0.07566, "Ct": 0.15, "Cp": 0.09272, "B": 3, "KV": 3965, "R": 0.2828, "I0": 0.3993, "Imax": 15.97, "Jr": 9e-07, "J0": 1.1, "cells": 4, "Ah": 2.15, "Rb": 0.06186, "Ia": 0.2632, "ch": 0.1, "CdA": [0.004842, 0.005569, 0.008716], "vmax": 16, "climb": 9, "tilt": 40, "rate": 500, "kp": 24, "ka": 8, "pay": 0.05, "dim": [0.185, 0.212, 0.064], "cam": 10, "tough": 8, "hover": 21, "nogps": false, "est": ["wheelbase", "motors"], "top": 27},
-"naz5": {"name": "iFlight Nazgul Evoque F5", "group": "fpv", "form": "frame", "m": 0.695, "arm": 0.1125, "h": 0.028, "I": [0.002199, 0.002463, 0.003958], "D": 0.13, "Ct": 0.165, "Cp": 0.107, "B": 3, "KV": 1750, "R": 0.2241, "I0": 3.534, "Imax": 43.94, "Jr": 6.5e-06, "J0": 1.45, "cells": 6, "Ah": 1.4, "Rb": 0.05429, "Ia": 0.1754, "ch": 0.1, "CdA": [0.002356, 0.00271, 0.004241], "vmax": 20, "climb": 12, "tilt": 55, "rate": 650, "kp": 28, "ka": 9, "pay": 0.4, "dim": [0.19, 0.136, 0.036], "cam": 30, "tough": 7, "hover": 8, "nogps": false, "est": ["resistance"], "top": 52.8},
-"met75": {"name": "BETAFPV Meteor75 Pro", "group": "micro", "form": "whoop", "m": 0.0453, "arm": 0.0404, "h": 0.014, "I": [1.848e-05, 2.07e-05, 3.327e-05], "D": 0.045, "Ct": 0.17, "Cp": 0.1119, "B": 3, "KV": 22000, "R": 0.1157, "I0": 2.19, "Imax": 14.19, "Jr": 4e-08, "J0": 1.1, "cells": 1, "Ah": 0.55, "Rb": 0.01871, "Ia": 0.1579, "ch": 0.1, "CdA": [0.001782, 0.002049, 0.003207], "vmax": 8, "climb": 5, "tilt": 45, "rate": 600, "kp": 32, "ka": 10, "pay": 0.01, "dim": [0.105, 0.105, 0.045], "cam": 25, "tough": 10, "hover": 6.5, "nogps": true, "est": ["speed"], "top": 15},
-"met65": {"name": "BETAFPV Meteor65 Pro", "group": "micro", "form": "whoop", "m": 0.031, "arm": 0.033, "h": 0.012, "I": [8.44e-06, 9.453e-06, 1.519e-05], "D": 0.035, "Ct": 0.19, "Cp": 0.1322, "B": 3, "KV": 19500, "R": 0.3959, "I0": 1.122, "Imax": 4.146, "Jr": 1.7e-08, "J0": 1.1, "cells": 1, "Ah": 0.3, "Rb": 0.02375, "Ia": 0.1579, "ch": 0.1, "CdA": [0.002246, 0.002583, 0.004043], "vmax": 7, "climb": 4, "tilt": 45, "rate": 600, "kp": 32, "ka": 10, "pay": 0.006, "dim": [0.082, 0.082, 0.04], "cam": 25, "tough": 10, "hover": 4.5, "nogps": true, "est": ["battWeight", "speed"], "top": 12},
-"cf21": {"name": "Bitcraze Crazyflie 2.1", "group": "micro", "form": "board", "m": 0.027, "arm": 0.046, "h": 0.012, "I": [1.4e-05, 1.44e-05, 2.17e-05], "D": 0.045, "Ct": 0.12, "Cp": 0.06031, "B": 2, "KV": 9487, "R": 0.8822, "I0": 0.4742, "Imax": 1.279, "Jr": 4.5e-08, "J0": 0.85, "cells": 1, "Ah": 0.25, "Rb": 0.04433, "Ia": 0.1053, "ch": 0.1, "CdA": [0.001869, 0.002149, 0.003364], "vmax": 5, "climb": 1.5, "tilt": 25, "rate": 250, "kp": 22, "ka": 8, "pay": 0.015, "dim": [0.092, 0.092, 0.029], "cam": -5, "tough": 9, "hover": 7, "nogps": true, "est": ["props", "speed", "motors"], "top": 5}}/*END*/;
+const MODELS = /*MODELS*/{"m350":{"name":"DJI Matrice 350 RTK","group":"survey","form":"heavy","m":6.47,"arm":0.4475,"h":0.27,"I":[0.3239,0.3628,0.583],"D":0.533,"Ct":0.11,"Cp":0.04356,"B":2,"KV":99.81,"R":0.7407,"I0":0.1764,"Imax":18.28,"Jr":0.0007,"J0":0.85,"cells":12,"Ah":11.76,"Rb":0.08078,"Ia":0.3947,"ch":0.015,"CdA":[0.05514,0.06341,0.09925],"vmax":23,"climb":6,"tilt":30,"rate":150,"kp":10,"ka":4,"pay":2.73,"dim":[0.81,0.67,0.43],"cam":-10,"tough":4,"hover":50,"nogps":false,"est":["hover","motors"],"top":23},
+"m4e":{"name":"DJI Matrice 4E","group":"survey","form":"fold","m":1.219,"arm":0.2194,"h":0.075,"I":[0.01467,0.01643,0.02641],"D":0.274,"Ct":0.11,"Cp":0.05293,"B":2,"KV":521.6,"R":0.3413,"I0":0.5487,"Imax":13.23,"Jr":0.00005,"J0":0.85,"cells":4,"Ah":6.741,"Rb":0.03946,"Ia":0.6579,"ch":0.015,"CdA":[0.01356,0.01559,0.02441],"vmax":21,"climb":10,"tilt":35,"rate":200,"kp":15,"ka":6,"pay":0.2,"dim":[0.307,0.3875,0.1495],"cam":-10,"tough":5,"hover":42,"nogps":false,"est":["motors"],"top":21},
+"m3e":{"name":"DJI Mavic 3 Enterprise","group":"survey","form":"fold","m":0.915,"arm":0.19,"h":0.055,"I":[0.008262,0.009254,0.01487],"D":0.239,"Ct":0.11,"Cp":0.05293,"B":2,"KV":594,"R":0.4426,"I0":0.6585,"Imax":10.2,"Jr":0.000032,"J0":0.85,"cells":4,"Ah":5,"Rb":0.04813,"Ia":0.5921,"ch":0.015,"CdA":[0.01015,0.01168,0.01828],"vmax":21,"climb":8,"tilt":35,"rate":200,"kp":16,"ka":6,"pay":0.135,"dim":[0.3475,0.283,0.1077],"cam":-10,"tough":5,"hover":38,"nogps":false,"est":["motors"],"top":21},
+"p4r":{"name":"DJI Phantom 4 RTK","group":"survey","form":"shell","m":1.391,"arm":0.175,"h":0.13,"I":[0.01065,0.01193,0.01917],"D":0.239,"Ct":0.11,"Cp":0.05293,"B":2,"KV":675.9,"R":0.3154,"I0":0.4408,"Imax":14.31,"Jr":0.00004,"J0":0.85,"cells":4,"Ah":5.87,"Rb":0.03021,"Ia":0.5921,"ch":0.015,"CdA":[0.0342,0.03933,0.06156],"vmax":16.1,"climb":6,"tilt":35,"rate":150,"kp":16,"ka":6,"pay":0.15,"dim":[0.29,0.29,0.196],"cam":-10,"tough":5,"hover":28,"nogps":false,"est":["hover","motors"],"top":16.1},
+"mini4":{"name":"DJI Mini 4 Pro","group":"mini","form":"fold","m":0.249,"arm":0.1235,"h":0.035,"I":[0.0009495,0.001063,0.001709],"D":0.152,"Ct":0.11,"Cp":0.05293,"B":2,"KV":1445,"R":0.4967,"I0":0.7861,"Imax":4.544,"Jr":0.000003,"J0":0.85,"cells":2,"Ah":2.59,"Rb":0.03668,"Ia":0.5263,"ch":0.015,"CdA":[0.005041,0.005797,0.009074],"vmax":16,"climb":5,"tilt":35,"rate":200,"kp":20,"ka":7,"pay":0.04,"dim":[0.298,0.373,0.101],"cam":-10,"tough":5,"hover":30,"nogps":false,"est":["wheelbase","props","motors"],"top":16},
+"neo":{"name":"DJI Neo","group":"mini","form":"guard","m":0.135,"arm":0.0575,"h":0.022,"I":[0.0001116,0.000125,0.0002009],"D":0.0508,"Ct":0.15,"Cp":0.09272,"B":3,"KV":8488,"R":0.3897,"I0":0.4677,"Imax":5.792,"Jr":1.6e-7,"J0":0.95,"cells":2,"Ah":1.435,"Rb":0.03972,"Ia":0.2632,"ch":0.1,"CdA":[0.003277,0.003769,0.005899],"vmax":8,"climb":3,"tilt":45,"rate":350,"kp":24,"ka":8,"pay":0.02,"dim":[0.13,0.157,0.0485],"cam":-5,"tough":8,"hover":18,"nogps":false,"est":["wheelbase","motors"],"top":16},
+"tello":{"name":"Ryze Tello","group":"mini","form":"guard","m":0.08,"arm":0.0575,"h":0.02,"I":[0.00006613,0.00007406,0.000119],"D":0.0762,"Ct":0.11,"Cp":0.05293,"B":2,"KV":5798,"R":0.3346,"I0":1.178,"Imax":3.373,"Jr":2.4e-7,"J0":0.85,"cells":1,"Ah":1.1,"Rb":0.01655,"Ia":0.2632,"ch":0.1,"CdA":[0.001414,0.001627,0.002546],"vmax":8,"climb":2,"tilt":25,"rate":200,"kp":20,"ka":7,"pay":0.02,"dim":[0.098,0.0925,0.041],"cam":-5,"tough":8,"hover":11.5,"nogps":true,"est":["wheelbase","hover","motors"],"top":8},
+"avata2":{"name":"DJI Avata 2","group":"fpv","form":"duct","m":0.377,"arm":0.075,"h":0.03,"I":[0.0005302,0.0005938,0.0009543],"D":0.07566,"Ct":0.15,"Cp":0.09272,"B":3,"KV":3965,"R":0.2828,"I0":0.3993,"Imax":15.97,"Jr":9e-7,"J0":1.1,"cells":4,"Ah":2.15,"Rb":0.06186,"Ia":0.2632,"ch":0.1,"CdA":[0.005496,0.006321,0.009893],"vmax":16,"climb":9,"tilt":40,"rate":500,"kp":24,"ka":8,"pay":0.05,"dim":[0.185,0.212,0.064],"cam":10,"tough":8,"hover":21,"nogps":false,"est":["wheelbase","motors"],"top":27},
+"naz5":{"name":"iFlight Nazgul Evoque F5","group":"fpv","form":"frame","m":0.695,"arm":0.1125,"h":0.028,"I":[0.002199,0.002463,0.003958],"D":0.13,"Ct":0.165,"Cp":0.107,"B":3,"KV":1750,"R":0.2241,"I0":3.534,"Imax":43.94,"Jr":0.0000065,"J0":1.45,"cells":6,"Ah":1.4,"Rb":0.05429,"Ia":0.1754,"ch":0.1,"CdA":[0.002409,0.002771,0.004337],"vmax":20,"climb":12,"tilt":55,"rate":650,"kp":28,"ka":9,"pay":0.4,"dim":[0.19,0.136,0.036],"cam":30,"tough":7,"hover":8,"nogps":false,"est":["resistance"],"top":52.8},
+"met75":{"name":"BETAFPV Meteor75 Pro","group":"micro","form":"whoop","m":0.0453,"arm":0.0404,"h":0.014,"I":[0.00001848,0.0000207,0.00003327],"D":0.045,"Ct":0.17,"Cp":0.1119,"B":3,"KV":22000,"R":0.1157,"I0":2.19,"Imax":14.19,"Jr":4e-8,"J0":1.1,"cells":1,"Ah":0.55,"Rb":0.01871,"Ia":0.1579,"ch":0.1,"CdA":[0.002012,0.002314,0.003621],"vmax":8,"climb":5,"tilt":45,"rate":600,"kp":32,"ka":10,"pay":0.01,"dim":[0.105,0.105,0.045],"cam":25,"tough":10,"hover":6.5,"nogps":true,"est":["speed"],"top":15},
+"met65":{"name":"BETAFPV Meteor65 Pro","group":"micro","form":"whoop","m":0.031,"arm":0.033,"h":0.012,"I":[0.00000844,0.000009453,0.00001519],"D":0.035,"Ct":0.19,"Cp":0.1322,"B":3,"KV":19500,"R":0.3959,"I0":1.122,"Imax":4.146,"Jr":1.7e-8,"J0":1.1,"cells":1,"Ah":0.3,"Rb":0.02375,"Ia":0.1579,"ch":0.1,"CdA":[0.002471,0.002842,0.004448],"vmax":7,"climb":4,"tilt":45,"rate":600,"kp":32,"ka":10,"pay":0.006,"dim":[0.082,0.082,0.04],"cam":25,"tough":10,"hover":4.5,"nogps":true,"est":["battWeight","speed"],"top":12},
+"cf21":{"name":"Bitcraze Crazyflie 2.1","group":"micro","form":"board","m":0.027,"arm":0.046,"h":0.012,"I":[0.000014,0.0000144,0.0000217],"D":0.045,"Ct":0.12,"Cp":0.06031,"B":2,"KV":9487,"R":0.8822,"I0":0.4742,"Imax":1.279,"Jr":4.5e-8,"J0":0.85,"cells":1,"Ah":0.25,"Rb":0.04433,"Ia":0.1053,"ch":0.1,"CdA":[0.002553,0.002937,0.004596],"vmax":5,"climb":1.5,"tilt":25,"rate":250,"kp":22,"ka":8,"pay":0.015,"dim":[0.092,0.092,0.029],"cam":-5,"tough":9,"hover":7,"nogps":true,"est":["props","speed","motors"],"top":5}}/*END*/;
 
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const qmul = (a, b) => [
@@ -44,10 +44,11 @@ class Quad {
   constructor(model = 'm3e', opt = {}) {
     this.dt = 0.001;
     this.wind = { speed: 0, from: 315, turb: 0 };       // m/s at 10 m, direction it blows from in degrees, intensity 0..0.4
-    this.fx = { ground: true, vortex: true, gyro: true, blade: true };
+    this.fx = { ground: true, vortex: true, gyro: true, blade: true, shelter: true, nav: true };
+    this.endless = false;                               // battery that never runs down
     this.obstacles = [];                                // spheres {c:[x,y,z], r}
     this.collider = null; this.planes = null;           // survey mesh (MeshKit.Collider)
-    this.floor = 0; this.groundZ = 0; this.z0 = 0;      // bottom plane, ground height under the drone, take-off height
+    this.floor = 0; this.groundZ = 0; this.z0 = 0; this.alt = 0; // bottom plane, ground under the drone, take-off height, altitude above sea level
     this.payload = 0;
     this.seed = opt.seed || 12345;
     this.setModel(model);
@@ -65,6 +66,9 @@ class Quad {
     this.kT = P.Ct*Math.pow(P.D, 4)/(4*Math.PI*Math.PI);       // T = rho kT w²
     this.kQ = P.Cp/(2*Math.PI)*Math.pow(P.D, 5)/(4*Math.PI*Math.PI);
     this.Kt = 60/(2*Math.PI*P.KV);
+    // rotor aerodynamics: zero-thrust and hover inflow ratios, share of the hover torque due to induced flow
+    this.A = Math.PI*this.Rr*this.Rr; this.l0 = (P.J0 || 0.85)/Math.PI; this.lh = Math.sqrt(this.kT/(2*this.A*this.Rr*this.Rr));
+    this.fi = Math.min(0.8, 1.15*this.kT*this.lh*this.Rr/this.kQ);
     this.pts = [];
     for (const r of this.rot) { this.pts.push([r[0], r[1], -P.h]); const k = 1 + (/duct|guard|whoop/.test(P.form) ? 1.05 : 0.6)*P.D/2/P.arm; this.pts.push([r[0]*k, r[1]*k, P.arm*0.17]); }
     this.reach = Math.max(...this.pts.map(len));
@@ -79,18 +83,19 @@ class Quad {
   reset(pos = [0, 0, 0], yaw = 0, flying = false) {
     const w = flying ? Math.sqrt(this.m*G/(4*RHO0*this.kT)) : 0, z = Math.max(pos[2], this.floor + this.P.h);
     this.s = [pos[0], pos[1], z, 0, 0, 0, Math.cos(yaw/2), 0, 0, Math.sin(yaw/2), 0, 0, 0, w, w, w, w];
-    this.t = 0; this.soc = 1; this.V = this.P.cells*4.2; this.Ib = 0; this.Wh = 0;
+    this.t = 0; this.soc = 1; this.V = this.P.cells*4.2; this.Vp = 0; this.Ib = 0; this.n = 0; this.Wh = 0;
     this.u = [0, 0, 0, 0]; this.dead = [0, 0, 0, 0]; this.gust = [0, 0, 0];
+    this.vi = [0, 0, 0, 0].map(() => this.lh*w*this.Rr); this.gr = [0, 0, 0, 0].map(() => this.groundZ); this.ce = [1e9, 1e9, 1e9, 1e9]; this.sh = 0; this.sh1 = 0;
     this.crash = null; this.contact = false; this.planes = null; this.swept = 0; this.out = this.aux();
   }
-  aux() { return { T: [0, 0, 0, 0], tm: [0, 0, 0, 0], F: [0, 0, 0], drag: [0, 0, 0], vrs: 0, ge: 1, hit: 0 }; }
+  aux() { return { T: [0, 0, 0, 0], tm: [0, 0, 0, 0], F: [0, 0, 0], drag: [0, 0, 0], uz: [0, 0, 0, 0], uh: [0, 0, 0, 0], Ti: [0, 0, 0, 0], vrs: 0, ge: 1, hit: 0 }; }
 
   windAt(z) { // logarithmic profile + turbulence
-    const W = this.wind, k = W.speed*clamp(Math.log(Math.max(z, 0.1)/0.03)/Math.log(10/0.03), 0, 1.6), a = W.from*Math.PI/180;
+    const W = this.wind, k = W.speed*clamp(Math.log(Math.max(z, 0.1)/0.03)/Math.log(10/0.03), 0, 1.6)*(1 - 0.85*this.sh), a = W.from*Math.PI/180;
     return [-Math.sin(a)*k + this.gust[0], -Math.cos(a)*k + this.gust[1], this.gust[2]];
   }
   stepWind() { // first-order Dryden process
-    const z = clamp(this.s[2]-this.z0, 1, 150), V = Math.max(this.wind.speed, 0.5), sg = this.wind.turb*this.wind.speed;
+    const z = clamp(this.s[2]-this.z0, 1, 150), V = Math.max(this.wind.speed, 0.5), sg = (this.wind.turb + 0.22*this.sh)*this.wind.speed;
     for (let i = 0; i < 3; i++) {
       const L = i < 2 ? 12 + 1.2*z : 3 + 0.5*z, a = Math.exp(-this.dt*V/L), s = i < 2 ? sg : 0.5*sg;
       this.gust[i] = a*this.gust[i] + s*Math.sqrt(1-a*a)*this.gauss();
@@ -98,7 +103,7 @@ class Quad {
   }
 
   deriv(s, wind, o) {
-    const P = this.P, m = this.m, I = this.I, fx = this.fx, rho = RHO0*Math.exp(-(s[2]-this.z0)/8500);
+    const P = this.P, m = this.m, I = this.I, fx = this.fx, rho = RHO0*Math.exp(-(this.alt+s[2]-this.z0)/8500);
     const n = Math.hypot(s[6], s[7], s[8], s[9]), R = rotm(s[6]/n, s[7]/n, s[8]/n, s[9]/n);
     const w = [s[10], s[11], s[12]], va = mulT(R, [s[3]-wind[0], s[4]-wind[1], s[5]-wind[2]]);
     const F = [0, 0, 0], M = [0, 0, 0], d = new Array(17); let hz = 0;
@@ -112,16 +117,18 @@ class Quad {
       const ux = va[0] - w[2]*y, uy = va[1] + w[2]*x, uz = va[2] + w[0]*y - w[1]*x;
       let T = 0, Q = 0;
       if (W > 1) {
-        const J = uz*2*Math.PI/(W*P.D), vh = Math.hypot(ux, uy), mu = vh/(W*this.Rr);
-        T = rho*this.kT*W*W*clamp(1 - J/(P.J0 || 0.85), -0.3, 1.35)*(1 + 2*Math.min(mu*mu, 0.1));
-        Q = rho*this.kQ*W*W*clamp(1 - 0.35*J, 0.5, 1.2);
+        // blade element theory with the induced velocity vi of each rotor: thrust falls as the flow through the disc grows
+        const tip = W*this.Rr, vh = Math.hypot(ux, uy), mu2 = Math.min(vh*vh/(tip*tip), 0.1), lam = (uz + this.vi[i])/tip;
+        const f = clamp((this.l0*(1 + 1.5*mu2) - lam)/(this.l0 - this.lh), -0.3, 1.5);
+        T = rho*this.kT*W*W*f; Q = rho*this.kQ*W*W*clamp((1 - this.fi)*(1 + 4.65*mu2) + this.fi*f*lam/this.lh, -0.1, 1.8);
+        o.uz[i] = uz; o.uh[i] = vh; o.Ti[i] = T;
         if (fx.vortex) { // vortex ring state: descending into its own wake
           const vi = Math.sqrt(Math.max(rho*this.kT*W*W, 1e-6)/(2*rho*Math.PI*this.Rr*this.Rr)), r = -uz/vi;
           const k = Math.max(0, 1 - Math.abs(r - 1.1)/0.6)*Math.max(0, 1 - vh/vi);
           T *= 1 - k*(0.28 + 0.12*Math.sin(37*this.t + 1.9*i)); o.vrs = Math.max(o.vrs, k);
         }
-        if (fx.ground) { // Cheeseman–Bennett
-          const z = Math.max(s[2] - this.groundZ + R[6]*x + R[7]*y, this.Rr*0.6), g = 1/(1 - Math.pow(this.Rr/(4*z), 2)), k = 1 + (g-1)*Math.max(R[8], 0);
+        if (fx.ground) {
+          const h = s[2] + R[6]*x + R[7]*y, z = Math.max(h - this.gr[i], this.Rr*0.6), g = 1/(1 - Math.pow(this.Rr/(4*z), 2)), zc = Math.max(this.ce[i] - h, this.Rr*0.5), gc = 1/(1 - 0.5*Math.pow(this.Rr/(4*zc), 2)), k = 1 + (g-1 + gc-1)*Math.max(R[8], 0); // Cheeseman-Bennett, floor and ceiling
           T *= k; o.ge = Math.max(o.ge, k);
         }
         if (fx.blade) { // H-force: blade flapping and induced drag
@@ -169,6 +176,29 @@ class Quad {
     d[12] = (M[2] - (I[1]-I[0])*w[0]*w[1])/I[2];
     return d;
   }
+  // induced velocity: momentum theory (Glauert) with the inertia of the air moved by the disc, so thrust lags behind the motor and grows in forward flight
+  stepInflow(o) {
+    const h = this.dt, rho = RHO0*Math.exp(-(this.alt+this.s[2]-this.z0)/8500), M = 8/3*rho*Math.pow(this.Rr, 3), A2 = 2*rho*this.A;
+    for (let i = 0; i < 4; i++) {
+      const W = this.s[13+i], v = this.vi[i]; if (W < 1) { this.vi[i] = v*0.98; continue; }
+      const wh = this.lh*W*this.Rr, r = -o.uz[i]/wh, k = this.fx.vortex ? 0.55*clamp(r, 0, 1)*clamp((2.2 - r)/0.6, 0, 1) : r > 0 ? 1 : 0; // momentum theory fails in descent: empirical floor
+      const V = Math.sqrt(o.uh[i]**2 + (o.uz[i] + v)**2 + (k*wh)**2);
+      this.vi[i] = v + h*(o.Ti[i] - A2*v*V)/(M + h*A2*(V + Math.abs(v)));
+    }
+  }
+  // what surrounds the drone: ground under and ceiling above each rotor, obstacles that stop the wind
+  probe() {
+    const s = this.s, c = this.collider, R = this.R();
+    if (!c) { this.gr.fill(this.groundZ); this.ce.fill(1e9); this.sh1 = 0; }
+    else {
+      if (this.n % 10 === 0 && this.fx.ground) for (let i = 0; i < 4; i++) {
+        const [x, y] = this.rot[i], p = [s[0]+R[0]*x+R[1]*y, s[1]+R[3]*x+R[4]*y, s[2]+R[6]*x+R[7]*y], L = this.Rr*8, a = c.ray(p, [0, 0, -1], L), b = c.ray(p, [0, 0, 1], L);
+        this.gr[i] = a ? a.p[2] : p[2]-1e3; this.ce[i] = b ? b.p[2] : 1e9;
+      }
+      if (this.n % 50 === 0) { let k = 0; if (this.fx.shelter && this.wind.speed > 0) for (const d of [-0.4, 0, 0.4]) { const a = this.wind.from*Math.PI/180 + d, h = c.ray([s[0], s[1], s[2]], [Math.sin(a)*0.99, Math.cos(a)*0.99, 0.141], 60); if (h) k += Math.exp(-h.t/25)/3; } this.sh1 = k; }
+    }
+    this.sh += (this.sh1 - this.sh)*this.dt/0.4; this.n++;
+  }
   nearObs(s) {
     const a = this.P.arm*2, r = this.obstacles.filter(b => Math.hypot(s[0]-b.c[0], s[1]-b.c[1], s[2]-b.c[2]) < b.r + a);
     return r.length ? r : null;
@@ -177,7 +207,7 @@ class Quad {
   step(cmd) { // cmd: 4 ESC duty cycles 0..1
     const h = this.dt, s = this.s, o = this.out;
     for (let i = 0; i < 4; i++) this.u[i] = this.crash || this.soc <= 0 ? 0 : clamp(cmd[i], 0, 1);
-    this.stepWind(); const from = [s[0], s[1], s[2]];
+    this.probe(); this.stepWind(); const from = [s[0], s[1], s[2]];
     if (this.collider) this.collider.contacts(this);
     const W = this.windAt(s[2]-this.z0), add = (k, f) => s.map((v, i) => v + f*k[i]), x = this._x || (this._x = this.aux());
     const k1 = this.deriv(s, W, o), k2 = this.deriv(add(k1, h/2), W, x), k3 = this.deriv(add(k2, h/2), W, x), k4 = this.deriv(add(k3, h), W, x);
@@ -185,11 +215,13 @@ class Quad {
     const n = Math.hypot(s[6], s[7], s[8], s[9]); for (let i = 6; i < 10; i++) s[i] /= n;
     for (let i = 13; i < 17; i++) if (s[i] < 0) s[i] = 0;
     if (this.collider) { this.collider.sweep(from, s, this); if (this.swept) { o.hit = Math.max(o.hit, this.swept); o.touch++; this.swept = 0; } }
-    // battery: open-circuit voltage from state of charge + internal resistance
+    this.stepInflow(o);
+    // battery: open-circuit voltage from state of charge, instant drop on the internal resistance and slow polarisation that recovers at rest
     let Ib = this.P.Ia ?? 0.3; for (let i = 0; i < 4; i++) Ib += this.u[i]*o.tm[i];
-    this.Ib = Ib; this.soc = Math.max(0, this.soc - Ib*h/(this.P.Ah*3600)); this.Wh += this.V*Ib*h/3600;
+    this.Ib = Ib; this.soc = this.endless ? 1 : Math.max(0, this.soc - Ib*h/(this.P.Ah*3600)); this.Wh += this.V*Ib*h/3600;
     const voc = this.P.cells*(3.5 + 0.7*this.soc - 0.4*Math.exp(-25*this.soc));
-    this.V = Math.max(0, voc - Ib*this.P.Rb);
+    this.Vp += (0.35*Ib*this.P.Rb - this.Vp)*h/12;
+    this.V = Math.max(0, voc - 0.65*Ib*this.P.Rb - this.Vp);
     this.contact = o.touch > 0; this.acc = [k1[3], k1[4], k1[5]];
     if (!this.crash && (o.hit > (this.P.tough || 5) || (o.touch && this.up() < 0.2))) this.crash = { v: Math.max(o.hit, len([s[3], s[4], s[5]])) };
     this.t += h;
@@ -200,15 +232,22 @@ class Quad {
 }
 
 /* Cascaded flight controller: position → velocity → attitude → angular rate → motors.
-   The gyro is noisy; position and velocity are the true simulated ones. */
+   The gyro is noisy; position and velocity carry the slow error of the satellite, visual and barometric sensors. */
 class Pilot {
   constructor(quad) { this.q = quad; this.mode = 'gps'; this.stick = { roll: 0, pitch: 0, yaw: 0, thr: 0 }; this.reset(); }
   reset() {
     const s = this.q.s; this.set = [s[0], s[1], s[2]]; this.yawSet = this.q.yaw();
     this.iv = [0, 0, 0]; this.iw = [0, 0, 0]; this.gy = [0, 0, 0]; this.holdXY = this.holdZ = true;
+    this.er = [0, 0, 0]; this.tg = [0, 0, 0]; this.ve = [0, 0, 0];
+  }
+  sense(h) { // slow drift: a few centimetres with RTK or close to the ground, where the cameras help, decimetres with GPS alone
+    const q = this.q, z = q.s[2]-q.groundZ, far = clamp((z-6)/8, 0, 1), sg = [0.05 + (q.P.group === 'survey' ? 0.02 : 0.3)*far, 0, 0.04 + 0.08*far]; sg[1] = sg[0];
+    const on = q.fx.nav ? 1 : 0, k = h/20;
+    for (let i = 0; i < 3; i++) { this.tg[i] += -k*this.tg[i] + on*sg[i]*Math.sqrt(2*k)*q.gauss(); if (!on) this.tg[i] = this.er[i] = 0; this.ve[i] = (this.tg[i]-this.er[i])/3; this.er[i] += this.ve[i]*h; }
+    return q.s.map((v, i) => i < 3 ? v + this.er[i] : i < 6 ? v + this.ve[i-3] : v);
   }
   step(h) {
-    const q = this.q, P = q.P, s = q.s, st = this.stick, c = Math.cos, sn = Math.sin;
+    const q = this.q, P = q.P, s = this.sense(h), st = this.stick, c = Math.cos, sn = Math.sin;
     if (this.landed) { if (!(st.thr > 0.1)) return [0, 0, 0, 0]; this.landed = false; this.reset(); }
     let wsp, T, D = P.rate*Math.PI/180;
     if (this.mode === 'acro') {

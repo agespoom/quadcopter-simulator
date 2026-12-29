@@ -12,7 +12,7 @@ Vola con droni reali dentro i tuoi rilievi 3D. Un simulatore di quadricottero ch
 - **Dodici droni:** dal professionale di 6,5 kg al micro di 27 g, tarati su specifiche pubblicate.
 - **Fisica reale:** sei gradi di libertà, motori, eliche, batteria, vento ed effetto suolo, 1000 passi al secondo.
 - **I tuoi comandi:** stick a video, tastiera o radiocomando USB.
-- **Una città intera:** Helsinki, caricata mentre voli.
+- **Città intere:** 60 tra cui scegliere, come Helsinki, Siviglia, Granada, Lione e Amburgo, caricate mentre voli.
 - **Riservato:** i tuoi file restano sul tuo dispositivo.
 
 ## Per iniziare
@@ -64,14 +64,23 @@ Da sapere:
 - Le nuvole di punti (LAS, LAZ, E57) non funzionano: esporta una mesh.
 - I GLB compressi con Draco o meshopt non funzionano: esportali senza compressione.
 - Sul telefono inizia con meno di 1 milione di triangoli. Le texture vengono ridotte da sole.
-- Quando carichi un rilievo il vento va a zero, perché i muri non lo schermano.
+- Quando carichi un rilievo il vento va a zero, perché i muri ti riparano solo in parte.
 - L'unità di misura e l'asse verticale si cambiano da **Menu > Scena**.
 
 ### Sorvolare una città
 
-Premi **Menu > Vola su Helsinki**, scegli un luogo o tocca la mappa, poi premi **Vola da qui**. L'intera città arriva mentre voli: dettaglio massimo attorno al drone, pezzi più leggeri in lontananza. Non c'è nulla da scaricare, ma serve internet e il traffico è molto: evita la rete mobile.
+In **Menu > Città da sorvolare** scegli una città e premi **Vai**. Scegli un luogo o tocca la mappa, poi premi **Vola da qui**. L'intera città arriva mentre voli: dettaglio massimo attorno al drone, pezzi più leggeri in lontananza. Non c'è nulla da scaricare, ma serve internet e il traffico è molto: evita la rete mobile.
 
-La mesh arriva dai server della città: © City of Helsinki, 3D mesh 2024, CC BY 4.0. Mantieni questa dicitura nelle immagini e nei video che condividi.
+| Paese | Città | Fonte e licenza |
+| --- | --- | --- |
+| Finlandia | Helsinki | City of Helsinki, CC BY 4.0 |
+| Spagna | 31 centri di Andalusia, Estremadura e Murcia | IGN, PNOA 3D 2025, CC BY 4.0 |
+| Germania | Amburgo | LGV Hamburg, dl-de/by-2-0 |
+| Germania | 22 centri del Brandeburgo, tra cui Potsdam | GeoBasis-DE/LGB, dl-de/by-2-0 |
+| Francia | Lione, Strasburgo, Lilla, Clermont-Ferrand | Enti locali e CRAIG, Licence Ouverte 2.0 |
+| Lussemburgo | Lussemburgo | ACT, CC0 |
+
+La dicitura di ogni città compare in basso sullo schermo: mantienila nelle immagini e nei video che condividi. Ogni città dipende dal proprio server pubblico, quindi può capitare che una non risponda per un po'. `tools/check-cities.html` le controlla tutte.
 
 #### Città da scaricare
 
@@ -88,7 +97,7 @@ Alcune città pubblicano mesh 3D fotorealistiche come dati aperti. Helsinki, per
 2. Segui la calibrazione: riconosce da sola assi e versi e li ricorda.
 3. Dal Menu puoi assegnare i tasti a modalità, vista e riavvio.
 
-Funziona con i radiocomandi che il sistema vede come joystick o gamepad. In Acro togli la molla del gas, se il tuo la ha regolabile. Se lo scolleghi in volo, il drone passa in GPS e resta sul posto. Su Android dipende dal telefono; iPhone accetta solo i gamepad comuni, come Xbox o PlayStation.
+Funziona con i radiocomandi che il sistema vede come joystick o gamepad. In Acro togli la molla del gas, se il tuo la ha regolabile. Se il segnale si perde in volo, il drone passa in GPS e resta sul posto, poi ti restituisce comando e modalità appena il radiocomando torna. Il Menu mostra quante volte è successo e per quanto. Su Android dipende dal telefono; iPhone accetta solo i gamepad comuni, come Xbox o PlayStation.
 
 ### Se va a scatti
 
@@ -117,8 +126,8 @@ Apri **Menu > Grafica**. Vedi i fotogrammi al secondo e quale scheda video è in
 
 ## Limiti
 
-- Il controllore di volo conosce posizione e velocità esatte: non c'è errore GPS.
-- I muri non schermano il vento.
+- L'errore di posizione è una deriva lenta casuale, non una simulazione dei satelliti.
+- Gli ostacoli riparano dal vento in modo semplificato: l'aria non scorre attorno agli edifici.
 - Gli oggetti sottili, come i cavi, spesso mancano nella fotogrammetria: nel simulatore ci passi attraverso.
 - È un simulatore per divertirsi e fare pratica. Non usarlo per decidere se un volo reale è sicuro.
 

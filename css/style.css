@@ -62,3 +62,5 @@ body.drag::after{content:var(--drop);position:fixed;inset:12px;z-index:9;border:
 #fail button{background:var(--soft)}#fail button[aria-pressed=true]{background:var(--red);color:#fff}
 #credit2{position:fixed;left:50%;bottom:max(1px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:11px;line-height:1;white-space:nowrap;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}
 #placesel{width:100%;min-height:44px;font-size:16px;border:1px solid var(--ink);border-radius:6px;background:#fff;padding:0 10px;margin-bottom:10px}
+#sig{position:fixed;z-index:8;left:50%;top:120px;transform:translateX(-50%);background:var(--red);color:#fff;border-radius:8px;padding:10px 16px;font-size:16px;font-weight:600;max-width:90vw;text-align:center;pointer-events:none}
+.pick2{display:grid;grid-template-columns:1fr auto;gap:6px}.pick2 button{min-width:72px}

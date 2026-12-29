@@ -12,7 +12,7 @@ Fly real drones inside your own 3D surveys. A quadcopter simulator that runs in 
 - **Twelve drones:** from a 6.5 kg professional quadcopter to a 27 g micro, tuned on published specifications.
 - **Real physics:** six degrees of freedom, motors, propellers, battery, wind and ground effect, 1000 steps per second.
 - **Your controls:** on-screen sticks, keyboard or a USB radio controller.
-- **A whole city:** Helsinki, streamed while you fly.
+- **Whole cities:** 60 to choose from, such as Helsinki, Seville, Granada, Lyon and Hamburg, streamed while you fly.
 - **Private:** your files stay on your device.
 
 ## Start
@@ -64,14 +64,23 @@ Good to know:
 - Point clouds (LAS, LAZ, E57) do not work: export a mesh.
 - Draco or meshopt compressed GLB files do not work: export them without compression.
 - On a phone, start with less than 1 million triangles. Textures are reduced automatically.
-- Loading a survey sets the wind to zero, because walls do not block it.
+- Loading a survey sets the wind to zero, because walls only shelter you from it in part.
 - The unit and the vertical axis can be changed in **Menu > Scene**.
 
 ### Fly over a city
 
-Press **Menu > Fly over Helsinki**, choose a place or tap the map, then press **Fly from here**. The whole city arrives while you fly: full detail around the drone, lighter pieces far away. Nothing to download, but you need an internet connection, and it uses a lot of data: avoid mobile networks.
+In **Menu > Cities to fly over** choose a city and press **Go**. Choose a place or tap the map, then press **Fly from here**. The whole city arrives while you fly: full detail around the drone, lighter pieces far away. Nothing to download, but you need an internet connection, and it uses a lot of data: avoid mobile networks.
 
-The mesh comes from the servers of the City of Helsinki: © City of Helsinki, 3D mesh 2024, CC BY 4.0. Keep this credit in the images and videos you share.
+| Country | Cities | Source and licence |
+| --- | --- | --- |
+| Finland | Helsinki | City of Helsinki, CC BY 4.0 |
+| Spain | 31 towns in Andalusia, Extremadura and Murcia | IGN, PNOA 3D 2025, CC BY 4.0 |
+| Germany | Hamburg | LGV Hamburg, dl-de/by-2-0 |
+| Germany | 22 towns in Brandenburg, including Potsdam | GeoBasis-DE/LGB, dl-de/by-2-0 |
+| France | Lyon, Strasbourg, Lille, Clermont-Ferrand | Local authorities and CRAIG, Licence Ouverte 2.0 |
+| Luxembourg | Luxembourg | ACT, CC0 |
+
+The credit of each city is shown at the bottom of the screen: keep it in the images and videos you share. Each city depends on its own public server, so one may stop answering for a while. `tools/check-cities.html` tests them all.
 
 #### Cities to download
 
@@ -88,7 +97,7 @@ Some cities publish photorealistic 3D meshes as open data. Helsinki, for example
 2. Follow the calibration: it finds axes and directions by itself and remembers them.
 3. In the Menu you can assign buttons to flight mode, view and restart.
 
-It works with controllers the system sees as a joystick or gamepad. In Acro, remove the throttle spring if yours is adjustable. If you unplug it in flight, the drone switches to GPS and holds its position. On Android it depends on the phone; iPhone accepts only common gamepads such as Xbox or PlayStation.
+It works with controllers the system sees as a joystick or gamepad. In Acro, remove the throttle spring if yours is adjustable. If the signal is lost in flight, the drone switches to GPS and holds its position, then gives you back control and flight mode as soon as the controller returns. The menu shows how many times it happened and for how long. On Android it depends on the phone; iPhone accepts only common gamepads such as Xbox or PlayStation.
 
 ### If it stutters
 
@@ -117,8 +126,8 @@ Open **Menu > Graphics**. It shows the frame rate and which graphics card is in 
 
 ## Limits
 
-- The flight controller knows its exact position and speed: there is no GPS error.
-- Walls do not block the wind.
+- Position error is a slow random drift, not a simulation of the satellites.
+- Obstacles shelter from the wind in a simplified way: the air does not flow around buildings.
 - Thin objects such as cables are often missing from photogrammetry, so you fly through them.
 - It is a simulator for fun and practice. Do not use it to decide whether a real flight is safe.
 

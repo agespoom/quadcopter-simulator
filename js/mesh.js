@@ -293,6 +293,7 @@ async function load(files, opt, tick) {
 const api = {pickLevel, parseOBJ, parsePLY, parseGLTF, parseMTL, unzip, build, makeGrid, Collider, load};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MeshKit = api;
 if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScope) root.onmessage = async e => {
+  if (e.data.grid) { const g = e.data, col = makeGrid(g.V, g.F, g.D, g.max); root.postMessage({grid: g.grid, col}, [col.V.buffer, col.F.buffer, col.start.buffer, col.list.buffer]); return; } // collision grid of one city piece
   try { const o = await load(e.data.files, e.data.opt, (m, x) => root.postMessage({m, x})), tr = new Set(); for (const g of o.geoms) for (const k of ['p', 'u', 'c', 'i']) if (g[k]) tr.add(g[k].buffer); for (const k of ['V', 'F', 'start', 'list']) tr.add(o.col[k].buffer); root.postMessage({ok: o}, [...tr]); }
   catch (x) { root.postMessage({err: x.key ? [x.key, x.x] : /memory|allocation|array length|could not be read/i.test(x.message) ? ['memory'] : ['generic', x.message]}); }
 };

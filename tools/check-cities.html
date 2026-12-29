@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>City servers check</title><meta name="robots" content="noindex"></head><body>
-<h1>City servers check</h1><p>Follows the 3D Tiles of every city down to the finest tile at the first place, as the simulator does. Add ?c=key,key to limit the list.</p><pre id="o"></pre>
+<h1>City servers check</h1><p>Follows the 3D Tiles of every city down to the finest tile at the first place, as the simulator does. Add ?c=key,key to limit the list, &amp;draw to see the tile from above (not for Draco tiles).</p><pre id="o"></pre>
 <script src="../js/mesh.js"></script><script src="../js/city.js"></script><script>
 const RAD = Math.PI/180, out = t => o.textContent += t + '\n', want = new URLSearchParams(location.search).get('c')?.split(',');
 const mul = (a, b) => { const r = Array(16).fill(0); for (let c = 0; c < 4; c++) for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) r[c*4+i] += a[k*4+i]*b[c*4+k]; return r; };
@@ -30,8 +30,17 @@ const check = async (k, c) => { let where = '';
     const ver = dv.getUint32(g+4, true), jl = dv.getUint32(g+12, true), G = JSON.parse(new TextDecoder().decode(b.slice(g+20, g+20+jl)));
     out(`OK ${k}: ground h ${best[2][1].toFixed(0)}, distance ${best[2][0].toFixed(0)} m, json files ${js}, depth ${hops}, geometric error ${best[1]}, tile ${(b.length/1024).toFixed(0)} KB ${info}, glTF ${ver}, up ${up||'-'}, extensions ${JSON.stringify(G.extensionsUsed||[])} images ${JSON.stringify(Object.values(G.images||{}).map(x => x.mimeType||x.extensions?.KHR_binary_glTF?.mimeType||'uri'))} head ${head}`);
     if (new URLSearchParams(location.search).has('v')) { out(best[0]); out(JSON.stringify(G).slice(0, 6000)); }
+    if (new URLSearchParams(location.search).has('draw')) await draw(k, c, upgradeB3dm(b.buffer));
     return;
   } catch (e) { out(`FAILED ${k}: ${e.message} at ${where}`); }
 };
+const draw = async (k, c, buf) => { // points sampled on the triangles with the colour of the texture, seen from above
+  const dv = new DataView(buf), u = new Uint8Array(buf), g = [12, 16, 20, 24].reduce((a, i) => a+dv.getUint32(i, true), 28), jl = dv.getUint32(g+12, true), G = JSON.parse(new TextDecoder().decode(u.subarray(g+20, g+20+jl))), bin = g+28+jl;
+  const acc = i => { const a = G.accessors[i], v = G.bufferViews[a.bufferView], n = {SCALAR: 1, VEC2: 2, VEC3: 3}[a.type], sz = {5123: 2, 5125: 4, 5126: 4, 5121: 1}[a.componentType], st = v.byteStride || n*sz, o = bin+(v.byteOffset||0)+(a.byteOffset||0), r = new Float64Array(a.count*n); for (let q = 0; q < a.count; q++) for (let w = 0; w < n; w++) { const x = o+q*st+w*sz; r[q*n+w] = a.componentType === 5126 ? dv.getFloat32(x, true) : a.componentType === 5125 ? dv.getUint32(x, true) : a.componentType === 5123 ? dv.getUint16(x, true) : u[x]; } return r; };
+  const cv = document.createElement('canvas'), S = cv.width = cv.height = 420, x = cv.getContext('2d'), la = c.lat*RAD, lo = c.lon*RAD, E = [-Math.sin(lo), Math.cos(lo), 0], N = [-Math.sin(la)*Math.cos(lo), -Math.sin(la)*Math.sin(lo), Math.cos(la)], U = [Math.cos(la)*Math.cos(lo), Math.cos(la)*Math.sin(lo), Math.sin(la)], im = x.createImageData(S, S), zb = new Float64Array(S*S).fill(-1e9);
+  for (const m of G.meshes) for (const p of m.primitives) { const P = acc(p.attributes.POSITION), T = acc(p.attributes.TEXCOORD_0), I = acc(p.indices), t = G.textures[G.materials[p.material].pbrMetallicRoughness.baseColorTexture.index], iv = G.bufferViews[G.images[t.source].bufferView], B = await createImageBitmap(new Blob([u.subarray(bin+(iv.byteOffset||0), bin+(iv.byteOffset||0)+iv.byteLength)])), c2 = new OffscreenCanvas(B.width, B.height).getContext('2d'); c2.drawImage(B, 0, 0); const D = c2.getImageData(0, 0, B.width, B.height).data;
+    const up = G.nodes.some(n => n.matrix && Math.abs(n.matrix[6]+1) < 1e-6), L = [], n = P.length/3; let R = 0; for (let i = 0; i < n; i++) { let v = [P[i*3], P[i*3+1], P[i*3+2]]; if (!up && !k.match(/lyon/)) v = [v[0], -v[2], v[1]]; const q = [E, N, U].map(a => a[0]*v[0]+a[1]*v[1]+a[2]*v[2]); L.push(q); } const a0 = Math.min(...L.map(q => q[0])), b0 = Math.min(...L.map(q => q[1])); for (const q of L) R = Math.max(R, q[0]-a0, q[1]-b0);
+    for (let i = 0; i < I.length; i += 3) for (let s = 0; s < 60; s++) { let r = Math.random(), w = Math.random(); if (r+w > 1) { r = 1-r; w = 1-w; } const h = 1-r-w, A = I[i], B1 = I[i+1], C = I[i+2], q = [0, 1, 2].map(j => L[A][j]*h+L[B1][j]*r+L[C][j]*w), X = (q[0]-a0)/R*(S-1)|0, Y = S-1-((q[1]-b0)/R*(S-1)|0), o = Y*S+X; if (q[2] < zb[o]) continue; zb[o] = q[2]; const f = j => T[A*2+j]*h+T[B1*2+j]*r+T[C*2+j]*w, tx = Math.min(B.width-1, f(0)*B.width|0), ty = Math.min(B.height-1, f(1)*B.height|0), d = (ty*B.width+tx)*4; im.data.set([D[d], D[d+1], D[d+2], 255], o*4); } }
+  x.putImageData(im, 0, 0); document.body.append(k, cv); };
 (async () => { const L = Object.entries(CITIES).filter(([k]) => !want || want.includes(k)); await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (L.length) await check(...L.shift()); })); out('DONE'); })();
 </script></body></html>
