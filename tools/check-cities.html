@@ -14,16 +14,15 @@ const dist = (v, M, la, lo) => { // rough horizontal distance from the volume, a
   const ax = [3, 6, 9].map(i => r(v.box, i)); for (const a of ax) { const L = Math.hypot(...a)||1, k = Math.abs(d[0]*a[0]+d[1]*a[1]+d[2]*a[2])/L; if (Math.abs(a[0]*up[0]+a[1]*up[1]+a[2]*up[2])/L > .8) continue; q = Math.hypot(q, Math.max(0, k-L)); } return [q, h]; };
 const check = async (k, c) => { let where = '';
   for (const url of c.urls) try {
-    let u = url, js = 0, hops = 0, t, M = null, up = '', best = null;
-    const get = async x => { where = x; const r = await fetch(x); if (!r.ok) throw Error('HTTP ' + r.status); return r; };
-    let j = await (await get(u)).json(); up = j.asset.gltfUpAxis || ''; t = j.root; js++;
-    for (; hops < 60; hops++) {
-      if (t.transform) M = M ? mul(M, t.transform) : t.transform;
-      const uri = t.content && (t.content.uri || t.content.url) || t.contents?.[0]?.uri;
-      if (uri && /\.json/.test(uri)) { u = new URL(uri, u).href; j = await (await get(u)).json(); up ||= j.asset.gltfUpAxis || ''; js++; t = j.root; continue; }
-      if (uri) best = [new URL(uri, u).href, t.geometricError, dist(t.boundingVolume, M, c.lat, c.lon)];
-      if (!t.children?.length) break;
-      const l = t.children.map(x => [dist(x.boundingVolume, x.transform ? (M ? mul(M, x.transform) : x.transform) : M, c.lat, c.lon)[0], x]).sort((a, b) => a[0]-b[0]); t = l[0][1];
+    let js = 0, hops = 0, up = '', best = null; const get = async x => { where = x; const r = await fetch(x); if (!r.ok) throw Error('HTTP ' + r.status); return r; };
+    const open = [], add = (t, M, u, z) => { const N = t.transform ? (M ? mul(M, t.transform) : t.transform) : M; open.push({t, M: N, u, z, d: dist(t.boundingVolume, N, c.lat, c.lon)}); };
+    const root = async (u, M, z) => { const j = await (await get(u)).json(); up ||= j.asset.gltfUpAxis || ''; js++; add(j.root, M, u, z); };
+    await root(url, null, 0);
+    while (open.length && hops++ < 4000 && js < 60) { // closest first, then deepest
+      let i = 0; open.forEach((x, k) => { const y = open[i]; if (x.d[0] < y.d[0]-.5 || (Math.abs(x.d[0]-y.d[0]) <= .5 && x.z > y.z)) i = k; });
+      const {t, M, u, z, d} = open.splice(i, 1)[0], uri = t.content && (t.content.uri || t.content.url) || t.contents?.[0]?.uri;
+      if (uri && /\.json/.test(uri)) { await root(new URL(uri, u).href, M, z+1); continue; }
+      if (t.children?.length) t.children.forEach(x => add(x, M, u, z+1)); else if (uri) { best = [new URL(uri, u).href, t.geometricError, d]; break; }
     }
     if (!best) throw Error('no tile found');
     const b = new Uint8Array(await (await get(best[0])).arrayBuffer()), dv = new DataView(b.buffer), mg = i => String.fromCharCode(...b.slice(i, i+4)); let g = 0, info = mg(0), head = '';
