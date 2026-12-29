@@ -4,6 +4,8 @@
 
 Vola con droni reali dentro i tuoi rilievi 3D. Un simulatore di quadricottero che funziona nel browser, su computer e telefono, senza installare nulla.
 
+**[Provalo subito](https://agespoom.github.io/quadcopter-simulator/)**
+
 ![Un drone in volo nella scena di prova](docs/flight.jpg)
 
 - **I tuoi luoghi:** carichi la mesh di un rilievo fotogrammetrico (OBJ, GLB, PLY) e ci voli dentro, con urti contro la geometria vera.

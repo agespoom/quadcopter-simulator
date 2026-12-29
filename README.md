@@ -4,6 +4,8 @@
 
 Fly real drones inside your own 3D surveys. A quadcopter simulator that runs in the browser, on computers and phones, with nothing to install.
 
+**[Try it now](https://agespoom.github.io/quadcopter-simulator/)**
+
 ![A drone flying in the demo scene](docs/flight.jpg)
 
 - **Your own places:** load a photogrammetry mesh (OBJ, GLB, PLY) and fly in it, with collisions against the real geometry.
