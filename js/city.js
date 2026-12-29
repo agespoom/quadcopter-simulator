@@ -2,9 +2,35 @@
    The city is placed in a local frame: x east, y north, z up, metres, with the origin at the chosen landmark. */
 (function (root) {
 'use strict';
-const CITIES = root.CITY_CONFIG || {helsinki: {name: 'Helsinki', credit: '© City of Helsinki, 3D mesh 2024, CC BY 4.0', lat: 60.1695, lon: 24.9522,
-  urls: ['https://kartta.hel.fi/3d/mesh/Helsinki_2024/2/tileset.json', 'https://kartta.hel.fi/3d/mesh/Helsinki_2024/tileset.json'],
-  places: [['Senate Square', 60.1695, 24.9522], ['Market Square', 60.1675, 24.9535], ['Central Station', 60.1712, 24.9440], ['Olympic Stadium', 60.1870, 24.9272], ['Suomenlinna', 60.1454, 24.9881]]}};
+// Every entry: group, licence credit, addresses of the 3D Tiles, place names with latitude and longitude, ground height h above the ellipsoid.
+// v1: tiles hold the old glTF 1.0. tools/check-cities.html verifies every server from a browser.
+const IGN = 'https://servicios3d.idee.es/pnoa-ma/', LGB = 'https://isk.geobasis-bb.de/geodienste/lgb/3d_sentinel/3dmeshes/';
+const CITIES = root.CITY_CONFIG || (() => {
+  const C = {helsinki: {name: 'Helsinki', group: 'fi', credit: '© City of Helsinki, 3D mesh 2024, CC BY 4.0', sea: true,
+    urls: ['https://kartta.hel.fi/3d/mesh/Helsinki_2024/2/tileset.json', 'https://kartta.hel.fi/3d/mesh/Helsinki_2024/tileset.json'],
+    places: [['Senate Square', 60.1695, 24.9522], ['Market Square', 60.1675, 24.9535], ['Central Station', 60.1712, 24.9440], ['Olympic Stadium', 60.1870, 24.9272], ['Suomenlinna', 60.1454, 24.9881]]}};
+  const es = (k, dir, name, ...places) => C[k] = {name, group: 'es', credit: 'CC BY 4.0 ign.es, PNOA 3D 2025', urls: [IGN + dir + '/tileset.json'], places: places.length ? places : null};
+  es('sevilla', 'AND_2025_41091_SEV', 'Sevilla', ['Giralda', 37.3861, -5.9926], ['Plaza de España', 37.3772, -5.9869], ['Setas de Sevilla', 37.3933, -5.9917]);
+  es('granada', 'AND_2025_18087_GRA', 'Granada', ['Alhambra', 37.1770, -3.5895], ['Catedral', 37.1764, -3.5990], ['Mirador de San Nicolás', 37.1811, -3.5927]);
+  es('cordoba', 'AND_2025_14021_COR', 'Córdoba', ['Mezquita', 37.8789, -4.7794], ['Puente Romano', 37.8768, -4.7782]);
+  es('malaga', 'AND_2025_29067_MAL', 'Málaga', ['Alcazaba', 36.7213, -4.4156], ['Catedral', 36.7202, -4.4196], ['La Malagueta', 36.7193, -4.4113]);
+  es('cadiz', 'AND_2025_11012_CAD', 'Cádiz', ['Catedral', 36.5290, -6.2950], ['Plaza de España', 36.5349, -6.2934]);
+  es('caceres', 'EXT_2025_10037_CAC', 'Cáceres', ['Plaza Mayor', 39.4745, -6.3716]);
+  es('murcia', 'MUR_2025_30030_MUR', 'Murcia', ['Catedral', 37.9838, -1.1283]);
+  es('cartagena', 'MUR_2025_30016_CAR', 'Cartagena', ['Teatro Romano', 37.5994, -0.9841]);
+  for (const [k, d, n, a, o] of [['almeria', 'AND_2025_04013_ALM', 'Almería', 36.8410, -2.4713], ['badajoz', 'EXT_2025_06015_BAD', 'Badajoz', 38.8786, -6.9700], ['jaen', 'AND_2025_23050_JAE', 'Jaén', 37.7649, -3.7899], ['huelva', 'AND_2025_21041_HUE', 'Huelva', 37.2583, -6.9508], ['jerez', 'AND_2025_11020_JER', 'Jerez de la Frontera', 36.6816, -6.1378], ['algeciras', 'AND_2025_11004_ALG', 'Algeciras', 36.1290, -5.4500], ['marbella', 'AND_2025_29069_MAR', 'Marbella', 36.5101, -4.8826], ['ubeda', 'AND_2025_23091_UBE', 'Úbeda', 38.0080, -3.3680], ['baeza', 'AND_2025_23009_BAE', 'Baeza', 37.9930, -3.4700], ['linares', 'AND_2025_23055_LIN', 'Linares', 38.0952, -3.6360], ['andujar', 'AND_2025_23005_AND', 'Andújar', 38.0392, -4.0503], ['loja', 'AND_2025_18122_LOJ', 'Loja', 37.1687, -4.1514], ['motril', 'AND_2025_18140_MOT', 'Motril', 36.7507, -3.5179], ['almunecar', 'AND_2025_18017_ALMU', 'Almuñécar', 36.7339, -3.6910], ['sanfernando', 'AND_2025_11031_SANF', 'San Fernando', 36.4668, -6.1970], ['roquetas', 'AND_2025_04079_ROQ', 'Roquetas de Mar', 36.7642, -2.6148], ['elejido', 'AND_2025_04902_ELE', 'El Ejido', 36.7763, -2.8146], ['adra', 'AND_2025_04003_ADR', 'Adra', 36.7496, -3.0206], ['estepona', 'AND_2025_29051_EST', 'Estepona', 36.4256, -5.1459], ['fuengirola', 'AND_2025_29054_FUE', 'Fuengirola', 36.5396, -4.6250], ['torremolinos', 'AND_2025_29901_TORRE', 'Torremolinos', 36.6218, -4.4998], ['velez', 'AND_2025_29094_VMAL', 'Vélez-Málaga', 36.7815, -4.1005], ['torredelmar', 'AND_2025_29094_TMAR', 'Torre del Mar', 36.7440, -4.0940]]) es(k, d, n, [n, a, o]);
+  C.hamburg = {name: 'Hamburg', group: 'de', credit: 'Freie und Hansestadt Hamburg, LGV, 3D-Mesh 2022, dl-de/by-2-0', urls: ['https://www.daten-hamburg.de/gdi3d/datasource-data/3D_Mesh_Cesium_2022/3Dtiles_reduziert-aufgeloest/tileset.json'], places: [['Rathaus', 53.5503, 9.9927], ['Elbphilharmonie', 53.5413, 9.9841], ['Landungsbrücken', 53.5459, 9.9668]]};
+  const bb = (k, dir, name, ...places) => C[k] = {name, group: 'de', credit: '© GeoBasis-DE/LGB, dl-de/by-2-0', urls: [LGB + (dir ? dir + '/3d_tiles/' : '') + 'tileset.json'], places};
+  bb('potsdam', 'potsdam10d', 'Potsdam', ['Alter Markt', 52.3959, 13.0610], ['Sanssouci', 52.4042, 13.0385]);
+  for (const [k, d, n, a, o] of [['cottbus', 'cottbus20d', 'Cottbus', 51.7606, 14.3342], ['brandenburg', '', 'Brandenburg an der Havel', 52.4125, 12.5316], ['oranienburg', 'oranienburg20d', 'Oranienburg', 52.7546, 13.2369], ['eberswalde', 'eberswalde20d', 'Eberswalde', 52.8335, 13.8190], ['neuruppin', 'neuruppin20d', 'Neuruppin', 52.9245, 12.8090], ['luckenwalde', 'luckenwalde20d', 'Luckenwalde', 52.0903, 13.1672], ['blankenfelde', 'blankenfeldemahlow10d', 'Blankenfelde-Mahlow', 52.3334, 13.4271], ['eisenhuettenstadt', '', 'Eisenhüttenstadt', 52.1450, 14.6400], ['schwedt', '', 'Schwedt/Oder', 53.0597, 14.2829], ['rathenow', 'rathenow20d', 'Rathenow', 52.6043, 12.3370], ['templin', 'templin20d', 'Templin', 53.1186, 13.5022], ['wittenberge', 'wittenberge20d', 'Wittenberge', 52.9990, 11.7500], ['belzig', 'belzig20d', 'Bad Belzig', 52.1426, 12.5955], ['fuerstenberg', 'fuerstenberg20d', 'Fürstenberg/Havel', 53.1853, 13.1453], ['herzberg', 'herzberg20d', 'Herzberg (Elster)', 51.6926, 13.2331], ['elsterwerda', 'elsterwerda20d', 'Elsterwerda', 51.4604, 13.5200], ['lauchhammer', 'lauchhammer20d', 'Lauchhammer', 51.4881, 13.7662], ['seelow', 'seelow20d', 'Seelow', 52.5344, 14.3810], ['pritzwalk', 'pritzwalk20d', 'Pritzwalk', 53.1497, 12.1740], ['baruth', 'baruth20d', 'Baruth/Mark', 52.0467, 13.5028], ['loewenberg', 'loewenberg20d', 'Löwenberg', 52.8950, 13.1500]]) bb(k, d, n, [n, a, o]);
+  C.lyon = {name: 'Lyon', group: 'fr', v1: true, credit: 'Métropole de Lyon, photomaillage 2023, Licence Ouverte 2.0', urls: ['https://data.grandlyon.com/files/grandlyon/2023/mesh/tileset.json'], places: [['Place Bellecour', 45.7578, 4.8320], ['Fourvière', 45.7623, 4.8226], ['Parc de la Tête d’Or', 45.7772, 4.8525]]};
+  C.strasbourg = {name: 'Strasbourg', group: 'fr', credit: 'Ville et Eurométropole de Strasbourg, Licence Ouverte 2.0. Données produites avec le soutien du FEDER et de DataGrandEst', urls: ['https://s3.eu-west-2.wasabisys.com/ems-sgct-photomaillage/ODACIT/EMS_PM2022/tileset.json'], places: [['Cathédrale', 48.5818, 7.7509], ['Petite France', 48.5800, 7.7400]]};
+  C.lille = {name: 'Lille', group: 'fr', credit: 'Métropole Européenne de Lille 2020, Licence Ouverte 2.0', urls: ['https://webimaging.lillemetropole.fr/externe/maillage/2020_mel_5cm/tileset.json'], places: [['Grand-Place', 50.6372, 3.0633], ['Citadelle', 50.6410, 3.0445]]};
+  C.clermont = {name: 'Clermont-Ferrand', group: 'fr', credit: 'CRAIG, Licence Ouverte 2.0', urls: ['https://3d.craig.fr/datasets/Clermont/3dtiles/tileset.json'], places: [['Cathédrale', 45.7787, 3.0857]]};
+  C.luxembourg = {name: 'Luxembourg', group: 'lu', v1: true, credit: 'Administration du cadastre et de la topographie, 2020, CC0', urls: ['https://acts3.geoportail.lu/3d-data/3d-tiles/mesh3D/mesh3D_2020_v2/Cesium/tileset.json'], places: [['Place Guillaume II', 49.6116, 6.1319], ['Pont Adolphe', 49.6085, 6.1270]]};
+  return C;
+})();
+for (const c of Object.values(CITIES)) { c.lat ??= c.places[0][1]; c.lon ??= c.places[0][2]; }
 const RAD = Math.PI/180, A = 6378137, E2 = 0.00669437999014;
 const ecef = (lat, lon, h = 0) => { const s = Math.sin(lat*RAD), c = Math.cos(lat*RAD), n = A/Math.sqrt(1-E2*s*s); return [(n+h)*c*Math.cos(lon*RAD), (n+h)*c*Math.sin(lon*RAD), (n*(1-E2)+h)*s]; };
 const axes = (lat, lon) => { const s = Math.sin(lat*RAD), c = Math.cos(lat*RAD), a = Math.sin(lon*RAD), b = Math.cos(lon*RAD); return [[-a, b, 0], [-s*b, -s*a, c], [c*b, c*a, s]]; };
@@ -71,5 +97,5 @@ class City {
   dispose() { this.tiles.dispose(); this.draco.dispose(); this.col.parts.clear(); }
   static async open(T3, ren, key, phone) { const cfg = CITIES[key]; for (const u of cfg.urls) { try { const r = await fetch(u); if (r.ok && (await r.json()).root) return new City(T3, ren, cfg, u, phone); } catch (e) {} } return null; }
 }
-root.City = City; root.CITIES = CITIES;
+root.City = City; root.CITIES = CITIES; root.ecefOf = ecef;
 })(typeof self !== 'undefined' ? self : this);

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>City servers check</title><meta name="robots" content="noindex"></head><body>
+<h1>City servers check</h1><p>Follows the 3D Tiles of every city down to the finest tile at the first place, as the simulator does. Add ?c=key,key to limit the list.</p><pre id="o"></pre>
+<script src="../js/mesh.js"></script><script src="../js/city.js"></script><script>
+const RAD = Math.PI/180, out = t => o.textContent += t + '\n', want = new URLSearchParams(location.search).get('c')?.split(',');
+const mul = (a, b) => { const r = Array(16).fill(0); for (let c = 0; c < 4; c++) for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) r[c*4+i] += a[k*4+i]*b[c*4+k]; return r; };
+const height = p => { const n = Math.hypot(...p), s = p[2]/n; let h = 0, la = Math.atan2(p[2], Math.hypot(p[0], p[1])*(1-.00669437999014)); for (let i = 0; i < 6; i++) { const N = 6378137/Math.sqrt(1-.00669437999014*Math.sin(la)**2); h = Math.hypot(p[0], p[1])/Math.cos(la)-N; la = Math.atan2(p[2], Math.hypot(p[0], p[1])*(1-.00669437999014*N/(N+h))); } return h; };
+const dist = (v, M, la, lo) => { // rough horizontal distance from the volume, and its height
+  if (v.region) { const [w, s, e, n, a, b] = v.region, x = lo*RAD, y = la*RAD; return [Math.hypot(Math.max(w-x, 0, x-e)*Math.cos(y), Math.max(s-y, 0, y-n))*6371000, (a+b)/2]; }
+  const t = p => M ? [0, 1, 2].map(i => M[i]*p[0]+M[4+i]*p[1]+M[8+i]*p[2]+M[12+i]) : p;
+  const r = (v, i) => M ? [0, 1, 2].map(k => M[k]*v[i]+M[4+k]*v[i+1]+M[8+k]*v[i+2]) : v.slice(i, i+3);
+  if (v.sphere) { const c = t(v.sphere), h = height(c), p = ecefOf(la, lo, h); return [Math.max(0, Math.hypot(...c.map((x, i) => x-p[i]))-v.sphere[3]), h]; }
+  const c = t(v.box), h = height(c), p = ecefOf(la, lo, h), d = c.map((x, i) => p[i]-x), up = p.map(x => x/Math.hypot(...p)); let q = 0;
+  const ax = [3, 6, 9].map(i => r(v.box, i)); for (const a of ax) { const L = Math.hypot(...a)||1, k = Math.abs(d[0]*a[0]+d[1]*a[1]+d[2]*a[2])/L; if (Math.abs(a[0]*up[0]+a[1]*up[1]+a[2]*up[2])/L > .8) continue; q = Math.hypot(q, Math.max(0, k-L)); } return [q, h]; };
+const check = async (k, c) => { let where = '';
+  for (const url of c.urls) try {
+    let u = url, js = 0, hops = 0, t, M = null, up = '', best = null;
+    const get = async x => { where = x; const r = await fetch(x); if (!r.ok) throw Error('HTTP ' + r.status); return r; };
+    let j = await (await get(u)).json(); up = j.asset.gltfUpAxis || ''; t = j.root; js++;
+    for (; hops < 60; hops++) {
+      if (t.transform) M = M ? mul(M, t.transform) : t.transform;
+      const uri = t.content && (t.content.uri || t.content.url) || t.contents?.[0]?.uri;
+      if (uri && /\.json/.test(uri)) { u = new URL(uri, u).href; j = await (await get(u)).json(); up ||= j.asset.gltfUpAxis || ''; js++; t = j.root; continue; }
+      if (uri) best = [new URL(uri, u).href, t.geometricError, dist(t.boundingVolume, M, c.lat, c.lon)];
+      if (!t.children?.length) break;
+      const l = t.children.map(x => [dist(x.boundingVolume, x.transform ? (M ? mul(M, x.transform) : x.transform) : M, c.lat, c.lon)[0], x]).sort((a, b) => a[0]-b[0]); t = l[0][1];
+    }
+    if (!best) throw Error('no tile found');
+    const b = new Uint8Array(await (await get(best[0])).arrayBuffer()), dv = new DataView(b.buffer), mg = i => String.fromCharCode(...b.slice(i, i+4)); let g = 0, info = mg(0), head = '';
+    if (info === 'b3dm') { g = 28; const L = [12, 16, 20, 24].map(i => dv.getUint32(i, true)); head = new TextDecoder().decode(b.slice(28, 28+L[0])).trim(); g += L[0]+L[1]+L[2]+L[3]; }
+    const ver = dv.getUint32(g+4, true), jl = dv.getUint32(g+12, true), G = JSON.parse(new TextDecoder().decode(b.slice(g+20, g+20+jl)));
+    out(`OK ${k}: ground h ${best[2][1].toFixed(0)}, distance ${best[2][0].toFixed(0)} m, json files ${js}, depth ${hops}, geometric error ${best[1]}, tile ${(b.length/1024).toFixed(0)} KB ${info}, glTF ${ver}, up ${up||'-'}, extensions ${JSON.stringify(G.extensionsUsed||[])} images ${JSON.stringify(Object.values(G.images||{}).map(x => x.mimeType||x.extensions?.KHR_binary_glTF?.mimeType||'uri'))} head ${head}`);
+    if (new URLSearchParams(location.search).has('v')) { out(best[0]); out(JSON.stringify(G).slice(0, 6000)); }
+    return;
+  } catch (e) { out(`FAILED ${k}: ${e.message} at ${where}`); }
+};
+(async () => { const L = Object.entries(CITIES).filter(([k]) => !want || want.includes(k)); await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (L.length) await check(...L.shift()); })); out('DONE'); })();
+</script></body></html>
