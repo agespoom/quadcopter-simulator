@@ -71,7 +71,8 @@ Good to know:
 Some cities publish photorealistic 3D meshes as open data. Helsinki, for example, can be downloaded from its [map service](https://kartta.hel.fi): open **Layers > 3D City Models > Triangle Mesh Model**, choose the OBJ mesh and click an area.
 
 - Load the ZIP as it is, or select several ZIPs of neighbouring areas together: they are joined into one scene.
-- Packages with levels of detail are supported. The finest level that fits in memory is used, so fewer areas give more detail.
+- Packages with levels of detail are supported. The finest level that fits in memory is used.
+- Start with a few neighbouring areas: each Helsinki tile is about 150 m wide and can hold almost a million triangles.
 - Use a computer, because these files are heavy. Check the licence of the data before you share images or videos.
 
 ### USB radio controller

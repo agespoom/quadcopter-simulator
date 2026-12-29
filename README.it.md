@@ -71,7 +71,8 @@ Da sapere:
 Alcune città pubblicano mesh 3D fotorealistiche come dati aperti. Helsinki, per esempio, si scarica dal suo [servizio di mappe](https://kartta.hel.fi): apri **Layers > 3D City Models > Triangle Mesh Model**, scegli la mesh OBJ e fai clic su una zona.
 
 - Carica lo ZIP così com'è, oppure seleziona insieme più ZIP di zone vicine: vengono uniti in un'unica scena.
-- I pacchetti con livelli di dettaglio sono supportati. Viene usato il livello più fine che sta in memoria, quindi meno zone danno più dettaglio.
+- I pacchetti con livelli di dettaglio sono supportati. Viene usato il livello più fine che sta in memoria.
+- Inizia con poche zone vicine: ogni riquadro di Helsinki è largo circa 150 m e può contenere quasi un milione di triangoli.
 - Usa un computer, perché sono file pesanti. Controlla la licenza dei dati prima di condividere immagini o video.
 
 ### Radiocomando USB
