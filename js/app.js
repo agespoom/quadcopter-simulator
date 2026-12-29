@@ -14,14 +14,14 @@ let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647)/2147483647;
 const cv = $('view'), ren = new T3.WebGLRenderer({canvas: cv, antialias: true, powerPreference: 'high-performance'});
 const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900; let dpr = Math.min(devicePixelRatio, 2); ren.setPixelRatio(dpr); ren.shadowMap.enabled = true; ren.shadowMap.type = T3.PCFSoftShadowMap;
 const sc = new T3.Scene(); sc.background = new T3.Color(0x8fbfe0); sc.fog = new T3.Fog(0xc3dbe6, 90, 900);
-const cam = new T3.PerspectiveCamera(60, 1, 0.03, 3000); cam.up.set(0, 0, 1);
+const sky = new T3.Mesh(), cam = new T3.PerspectiveCamera(60, 1, 0.03, 3000); cam.up.set(0, 0, 1);
 const hem = new T3.HemisphereLight(0xdcefff, 0x8a7d55, 1.7); hem.position.set(0, 0, 1); sc.add(hem);
 const sun = new T3.DirectionalLight(0xfff0d2, 2.6), SD = new T3.Vector3(-30, -45, 60); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sc.add(sun, sun.target);
 const mat = (c, o) => new T3.MeshStandardMaterial(Object.assign({color: c, roughness: .85}, o));
 { // sky gradient
   const g = new T3.SphereGeometry(2000, 24, 16), c = [], p = g.attributes.position, a = new T3.Color(0x3f86c4), b = new T3.Color(0xdbe9ea), k = new T3.Color();
   for (let i = 0; i < p.count; i++) { k.copy(b).lerp(a, Math.pow(Math.max(p.getZ(i)/2000, 0), .6)); c.push(k.r, k.g, k.b); }
-  g.setAttribute('color', new T3.Float32BufferAttribute(c, 3)); sc.add(new T3.Mesh(g, new T3.MeshBasicMaterial({vertexColors: true, side: T3.BackSide, fog: false})));
+  g.setAttribute('color', new T3.Float32BufferAttribute(c, 3)); sky.geometry = g; sky.material = new T3.MeshBasicMaterial({vertexColors: true, side: T3.BackSide, fog: false, depthWrite: false}); sky.renderOrder = -5; sky.frustumCulled = false; sc.add(sky);
 }
 const land = new T3.Group(); sc.add(land);
 { // terrain: dry grass and scrub
@@ -206,9 +206,9 @@ const texOf = async (blob, max) => { // decodes off the main thread and shrinks 
   const o = {premultiplyAlpha: 'none', colorSpaceConversion: 'none'}, lim = Math.min(max, ren.capabilities.maxTextureSize); let b = await createImageBitmap(blob, o); const k = Math.min(1, lim/Math.max(b.width, b.height));
   if (k < 1) { const w = Math.round(b.width*k), h = Math.round(b.height*k); let n; try { n = await createImageBitmap(b, {resizeWidth: w, resizeHeight: h, resizeQuality: 'high', ...o}); } catch (e) {} if (!n || n.width !== w) { n = document.createElement('canvas'); n.width = w; n.height = h; n.getContext('2d').drawImage(b, 0, 0, w, h); } b.close(); b = n; }
   const t = new T3.Texture(b); t.flipY = false; t.colorSpace = T3.SRGBColorSpace; t.anisotropy = PHONE ? 4 : ren.capabilities.getMaxAnisotropy(); t.generateMipmaps = true; t.minFilter = T3.LinearMipmapLinearFilter; t.wrapS = t.wrapT = T3.RepeatWrapping; t.needsUpdate = true; t.px = b.width*b.height; return t; };
-const drop = () => { if (!SC) return; sc.remove(SC.g); const ts = new Set(); SC.g.traverse(o => { if (o.geometry) { o.geometry.dispose(); if (o.material.map) ts.add(o.material.map); o.material.dispose(); } }); ts.forEach(t => t.dispose()); SC = null; };
-const world = () => { const on = !SC; land.visible = on; base2.visible = !on; sun.castShadow = on; q.obstacles = on ? obs : []; q.collider = SC ? SC.col : null; q.floor = 0; if (on) { q.z0 = q.groundZ = 0; } sc.fog.color.set(on ? 0xc3dbe6 : 0xcfdde2); const d = SC ? Math.hypot(SC.dim[0], SC.dim[1]) : 0; sc.fog.near = on ? 90 : 250+d; sc.fog.far = on ? 900 : 1400+3*d;
-  $('scopt').hidden = $('move').hidden = $('home').hidden = on; $('scst').textContent = on ? tr('demoScene') : tr('sceneInfo', {n: SC.name, d: dims(SC.dim), t: fmt(SC.tris/1e6, 2)}); };
+const drop = () => { if (!SC) return; sc.remove(SC.g); if (SC.city) { SC.city.dispose(); SC = null; return; } const ts = new Set(); SC.g.traverse(o => { if (o.geometry) { o.geometry.dispose(); if (o.material.map) ts.add(o.material.map); o.material.dispose(); } }); ts.forEach(t => t.dispose()); SC = null; };
+const world = () => { const on = !SC; land.visible = on; base2.visible = !on; sun.castShadow = on; q.obstacles = on ? obs : []; q.collider = SC ? SC.col : null; q.floor = 0; if (on) { q.z0 = q.groundZ = 0; } sc.fog.color.set(on ? 0xc3dbe6 : 0xcfdde2); const d = SC ? Math.hypot(SC.dim[0], SC.dim[1]) : 0; sc.fog.near = on ? 90 : 250+d; sc.fog.far = on ? 900 : 1400+3*d; const ct = SC && SC.city; if (ct) { q.floor = -20; sc.fog.near = 1500; sc.fog.far = 7000; } base2.position.z = ct ? -14 : 0; base2.scale.setScalar(ct ? 8 : 1); base2.material.color.set(ct ? 0x6f8a93 : 0x9aa08f); cam.far = ct ? 14000 : 3000; $('credit2').hidden = !ct; $('credit2').textContent = ct ? ct.cfg.credit : ''; $('placesel').hidden = !ct; $('up').hidden = !!ct;
+  $('move').hidden = $('home').hidden = on; $('scopt').hidden = on || !!ct; $('scst').textContent = on ? tr('demoScene') : ct ? tr('cityInfo', {n: SC.name}) : tr('sceneInfo', {n: SC.name, d: dims(SC.dim), t: fmt(SC.tris/1e6, 2)}); };
 const dims = d => d.map(x => fmt(x, x < 10 ? 1 : 0)).join(' × ');
 const openFiles = async (files, opt = {}, again = false) => {
   files = [...files]; if (!files.length || job) return; show(false); busy(tr('s_read'), 0); job = true; let w; const o = {up: opt.up || 'auto', scale: opt.scale || 1, cells: PHONE ? 2.5e6 : 1e7, budget: PHONE ? 9e7 : 7e8};
@@ -244,15 +244,25 @@ cv.addEventListener('webglcontextlost', e => { e.preventDefault(); note2(tr('wa_
 
 // choosing the take-off point: rotate, move, zoom
 const setStart = p => { SC.start = [p[0], p[1], p[2]]; let z = p[2]; for (const r of q.rot) { const h = SC.col.ray([p[0]+r[0], p[1]+r[1], p[2]+.5], [0, 0, -1], 1); if (h && h.n[2] > .5) z = Math.max(z, h.p[2]); } SC.start[2] = z; };
-const place2 = on => { placing = on; document.body.classList.toggle('placing', on); $('place').hidden = !on; pin.visible = on; ship.visible = !on; shadow.visible = windArrow.visible = false; if (on) { $('msg').hidden = true; $('pn').textContent = SC.name + ', ' + dims(SC.dim) + ' m'; const D = Math.hypot(...SC.dim); orb.t.set(0, 0, SC.dim[2]*.3); orb.r = D*.75/Math.min(1, cam.aspect*1.1); orb.a = -2; orb.e = .8; } };
-const fly = () => { SC.yaw = orb.a+Math.PI; place2(false); reset(false); try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (e) {} }; $('go').onclick = fly;
+const openCity = async key => { // a whole city, streamed while flying
+  if (job) return; show(false); job = true; busy(tr('s_city'), .3); const c = await City.open(T3, ren, key, PHONE); job = null; busy(null); if (!c) { note2(tr('er_city')); return; }
+  drop(); SC = {city: c, g: c.group, dim: [900, 900, 60], name: c.cfg.name, tris: 0, px: 0, col: Object.assign(c.col, {r: touchR()}), start: [0, 0, 5], yaw: Math.PI/2}; sc.add(c.group); C.wind = 0; world(); apply();
+  $('placesel').replaceChildren(...c.cfg.places.map(([n], i) => new Option(n, i))); place2(true); ui(); };
+$('city').onclick = () => openCity('helsinki');
+$('placesel').onchange = e => { const [, lat, lon] = SC.city.cfg.places[e.target.value], p = SC.city.local(lat, lon); SC.start = [p[0], p[1], 5]; orb.t.set(p[0], p[1], 20); orb.r = 600; };
+let wait = 0, still = 0; // the flight pauses while the ground under the drone is still arriving
+const under = () => { if (!SC.city) return true; const h = SC.col.ray([q.s[0], q.s[1], q.s[2]+.5], [0, 0, -1], 1e3); return !!h || !SC.city.loading; };
+const land2 = () => { // the final ground height is known only once the finest pieces are in
+  const c = SC.city; if (!wait) return; still = c.loading ? 0 : still+1; wait++; const h = c.col.ray([SC.start[0], SC.start[1], 600], [0, 0, -1], 1200); if ((still > 12 && h) || (wait > 1200 && h)) { wait = 0; setStart(h.p); reset(false); busy(null); } else if (wait > 1800 || still > 90) { wait = 0; busy(null); note2(tr('er_cityHere')); place2(true); } };
+const place2 = on => { placing = on; document.body.classList.toggle('placing', on); $('place').hidden = !on; pin.visible = on; ship.visible = !on; shadow.visible = windArrow.visible = false; if (on) { $('msg').hidden = true; $('pn').textContent = SC.city ? SC.name : SC.name + ', ' + dims(SC.dim) + ' m'; const D = Math.hypot(...SC.dim); if (SC.city) orb.t.set(SC.start[0], SC.start[1], 20); else orb.t.set(0, 0, SC.dim[2]*.3); orb.r = D*.75/Math.min(1, cam.aspect*1.1); orb.a = -2; orb.e = .8; } };
+const fly = () => { SC.yaw = orb.a+Math.PI; place2(false); reset(false); if (SC.city) { SC.start[2] = SC.city.coarse(SC.start[0], SC.start[1]) ?? SC.start[2]; wait = 1; still = 0; busy(tr('s_near'), .6); } try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (e) {} }; $('go').onclick = fly;
 const orbit = () => { orb.e = Math.max(.03, Math.min(1.55, orb.e)); orb.r = Math.max(.5, Math.min(4000, orb.r)); cam.up.set(0, 0, 1); cam.fov = 50; cam.position.set(orb.t.x+orb.r*Math.cos(orb.e)*Math.cos(orb.a), orb.t.y+orb.r*Math.cos(orb.e)*Math.sin(orb.a), orb.t.z+orb.r*Math.sin(orb.e)); cam.near = Math.max(.03, orb.r*.004); cam.lookAt(orb.t); cam.updateProjectionMatrix(); cam.near = .03; pin.position.set(...SC.start); pin.scale.setScalar(orb.r*.022); };
 const slide = (dx, dy) => { const k = orb.r*.93/innerHeight, c = Math.cos(orb.a), n = Math.sin(orb.a), u = Math.sin(orb.e); orb.t.x += (n*dx - c*dy*u)*k; orb.t.y += (-c*dx - n*dy*u)*k; orb.t.z += dy*k*Math.cos(orb.e); };
 let tap = null, pinch = 0;
 cv.addEventListener('pointerdown', e => { if (!placing) return; cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); tap = pts.size === 1 && e.button === 0 ? [e.clientX, e.clientY] : null; pinch = 0; });
 cv.addEventListener('pointermove', e => { const o = pts.get(e.pointerId); if (!placing || !o) return; const dx = e.clientX-o[0], dy = e.clientY-o[1]; if (tap && Math.hypot(e.clientX-tap[0], e.clientY-tap[1]) > 7) tap = null; pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 1) { if (tap) return; if (e.buttons & 6 || e.shiftKey) slide(dx, dy); else { orb.a -= dx*.006; orb.e += dy*.006; } } else if (pts.size === 2) { slide(dx/2, dy/2); const [a, b] = [...pts.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if (pinch) orb.r *= pinch/d; pinch = d; } });
-const lift = e => { pts.delete(e.pointerId); pinch = 0; if (!placing || !tap || e.type !== 'pointerup') return; tap = null; orbit(); cam.updateMatrixWorld(); const v = new T3.Vector3(e.clientX/innerWidth*2-1, 1-e.clientY/innerHeight*2, .5).unproject(cam).sub(cam.position).normalize(), h = SC.col.ray(cam.position.toArray(), v.toArray(), 1e5); if (h) { if (h.n[2] < .6) note2(tr('wa_steep')); else { setStart(h.p); $('note').hidden = true; } } };
+const lift = e => { pts.delete(e.pointerId); pinch = 0; if (!placing || !tap || e.type !== 'pointerup') return; tap = null; orbit(); cam.updateMatrixWorld(); const v = new T3.Vector3(e.clientX/innerWidth*2-1, 1-e.clientY/innerHeight*2, .5).unproject(cam).sub(cam.position).normalize(), h = SC.city ? SC.city.pick(cam, e.clientX/innerWidth*2-1, 1-e.clientY/innerHeight*2) : SC.col.ray(cam.position.toArray(), v.toArray(), 1e5); if (h) { if (h.n[2] < .6 && !SC.city) note2(tr('wa_steep')); else { setStart(h.p); $('note').hidden = true; } } };
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift); cv.addEventListener('contextmenu', e => e.preventDefault()); cv.addEventListener('wheel', e => { if (placing) { e.preventDefault(); orb.r *= Math.exp(e.deltaY*.0012); } }, {passive: false});
 
 // ---------- audio: starts at the first tap, as browsers require ----------
@@ -272,13 +282,14 @@ const gpuName = (() => { const g = ren.getContext(), e = g.getExtension('WEBGL_d
 const pf = {n: 0, t: 0, fps: 0, top: 9, wait: 0};
 const perf = () => { const now = performance.now(); pf.n++; if (!pf.t || now-pf.t > 4000) { pf.t = now; pf.n = 0; return; } if (now-pf.t < 1000) return; const f = pf.fps = pf.n*1000/(now-pf.t); pf.n = 0; pf.t = now; $('tf').textContent = Math.round(f) + ' fps'; pf.wait--; const full = Math.min(devicePixelRatio, 2);
   if (C.qual === 'auto' && !window.HOLD) { if (f < 42 && dpr > .6 && pf.wait <= 0) { pf.top = dpr*.99; dpr = Math.max(.6, dpr*.85); pf.wait = 2; size(); } else if (f > 57 && dpr < Math.min(full, pf.top) && pf.wait < -6) { dpr = Math.min(full, pf.top, dpr*1.1); pf.wait = 2; size(); } else if (pf.wait < -60) { pf.top = 9; pf.wait = 0; } }
-  if (!$('panel').hidden) $('gpu').textContent = tr('gpu', {g: gpuName, f: Math.round(f), t: fmt(ren.info.render.triangles/1e6, 2), r: Math.round(dpr/devicePixelRatio*100)}) + (SC ? tr('gpuTex', {m: Math.round(SC.px*5.33/1048576)}) : '.'); };
+  if (!$('panel').hidden) $('gpu').textContent = tr('gpu', {g: gpuName, f: Math.round(f), t: fmt(ren.info.render.triangles/1e6, 2), r: Math.round(dpr/devicePixelRatio*100)}) + (SC && !SC.city ? tr('gpuTex', {m: Math.round(SC.px*5.33/1048576)}) : '.'); };
 
 // ---------- drawing ----------
 let then = 0, hud = 0, spin = 0;
 const frame = (dt) => {
-  if (placing) { orbit(); ren.render(sc, cam); perf(dt); hear(true); return; }
+  if (placing) { orbit(); sky.position.copy(cam.position); if (SC.city) SC.city.update(cam, ren, null); ren.render(sc, cam); perf(dt); hear(true); return; }
   const sl = C.slow/100; read(dt); acc += dt*sl; let n = 0;
+  if (SC && SC.city && (wait || !under())) acc = 0;
   while (acc >= .001 && n++ < 60) { q.step(p.step(.001)); if (q.out.hit > hitMax) hitMax = q.out.hit; acc -= .001; } if (n >= 60) acc = 0;
   const s = q.s, a = q.P.arm; ship.position.set(s[0], s[1], s[2]); ship.quaternion.set(s[7], s[8], s[9], s[6]);
   props.forEach((r, i) => { const w = s[13+i]; r.a += r.dir*Math.min(w*dt*sl, 1.1); r.bl.rotation.z = r.a; r.disc.material.opacity = Math.min(.3, w/1500); r.bl.visible = w*sl < 500; });
@@ -295,7 +306,7 @@ const frame = (dt) => {
   cam.near = Math.max(.006, Math.min(.03, a*.25)); cam.updateProjectionMatrix();
   const e = Math.max(6, Math.min(s[2]*1.2+6, 40)), sc2 = sun.shadow.camera; if (Math.abs(sc2.right-e) > 1.5) { sc2.left = sc2.bottom = -e; sc2.right = sc2.top = e; sc2.near = 1; sc2.far = 220; sc2.updateProjectionMatrix(); }
   sun.target.position.set(s[0], s[1], Math.max(s[2]*.5, 0)); sun.position.copy(sun.target.position).add(SD);
-  shade(); ren.render(sc, cam); perf(dt); hear(false);
+  sky.position.copy(cam.position); if (SC && SC.city) { SC.city.update(cam, ren, wait ? [SC.start[0], SC.start[1], SC.start[2]+4] : q.s); land2(); } shade(); ren.render(sc, cam); perf(dt); hear(false);
   if ((hud += dt) > .1) { hud = 0;
     $('tz').textContent = fmt(Math.max(0, s[2]-q.groundZ-q.P.h), 1) + ' m'; $('tv').textContent = fmt(Math.hypot(s[3], s[4]), 1) + ' m/s'; $('tw').textContent = fmt(Math.abs(s[5]) < .05 ? 0 : s[5], 1) + ' m/s'; $('ta').textContent = Math.round(Math.acos(Math.max(-1, Math.min(1, q.up())))*57.3) + '°'; $('tp').textContent = Math.round(Math.max(0, q.V*q.Ib)) + ' W'; $('tb').textContent = Math.round(q.soc*100) + '% ' + fmt(q.V, 1) + ' V';
     const wm = Math.sqrt(q.Tmax/(1.225*q.kT)); for (let i = 0; i < 4; i++) { $('m'+i).setAttribute('stroke-dasharray', Math.min(100, s[13+i]/wm*100) + ' 100'); $('m'+i).setAttribute('stroke', q.dead[i] ? '#ff6b6b' : '#fff'); $('n'+i).textContent = q.dead[i] ? tr('stopped') : fmt(s[13+i]*.00954930, 1) + 'k'; }
@@ -304,7 +315,7 @@ const frame = (dt) => {
 const size = () => { ren.setPixelRatio(dpr); const w = innerWidth, h = innerHeight; ren.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 for (const [k, v] of [['tex', PHONE ? 2048 : 8192]]) if (!C[k]) C[k] = v;
 apply(); build(); reset(true); ui();
-window.SIM = {sndState, get au() { return au; }, openFiles, fly, get SC() { return SC; }, get dpr() { return dpr; }, rc, q, p, frame, C, setMode, reset, ui};
+window.SIM = {openCity, get waiting() { return wait; }, sndState, get au() { return au; }, openFiles, fly, get SC() { return SC; }, get dpr() { return dpr; }, rc, q, p, frame, C, setMode, reset, ui};
 const loop = now => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (now-then)/1000 || .016); then = now; frame(dt); };
 requestAnimationFrame(loop);
 };

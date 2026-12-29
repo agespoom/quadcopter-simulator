@@ -12,6 +12,7 @@ Vola con droni reali dentro i tuoi rilievi 3D. Un simulatore di quadricottero ch
 - **Dodici droni:** dal professionale di 6,5 kg al micro di 27 g, tarati su specifiche pubblicate.
 - **Fisica reale:** sei gradi di libertà, motori, eliche, batteria, vento ed effetto suolo, 1000 passi al secondo.
 - **I tuoi comandi:** stick a video, tastiera o radiocomando USB.
+- **Una città intera:** Helsinki, caricata mentre voli.
 - **Riservato:** i tuoi file restano sul tuo dispositivo.
 
 ## Per iniziare
@@ -67,6 +68,12 @@ Da sapere:
 - L'unità di misura e l'asse verticale si cambiano da **Menu > Scena**.
 
 ### Sorvolare una città
+
+Premi **Menu > Vola su Helsinki**, scegli un luogo o tocca la mappa, poi premi **Vola da qui**. L'intera città arriva mentre voli: dettaglio massimo attorno al drone, pezzi più leggeri in lontananza. Non c'è nulla da scaricare, ma serve internet e il traffico è molto: evita la rete mobile.
+
+La mesh arriva dai server della città: © City of Helsinki, 3D mesh 2024, CC BY 4.0. Mantieni questa dicitura nelle immagini e nei video che condividi.
+
+#### Città da scaricare
 
 Alcune città pubblicano mesh 3D fotorealistiche come dati aperti. Helsinki, per esempio, si scarica dal suo [servizio di mappe](https://kartta.hel.fi): apri **Layers > 3D City Models > Triangle Mesh Model**, scegli la mesh OBJ e fai clic su una zona.
 
@@ -131,6 +138,6 @@ Per aggiungere una lingua, aggiungi un blocco in `js/i18n.js` e una voce in `ind
 
 Copyright © 2026 Alessandro Puddinu. Distribuito con la [PolyForm Noncommercial License 1.0.0](LICENSE.md): puoi usarlo, studiarlo, modificarlo e condividerlo per qualsiasi scopo non commerciale, mantenendo licenza e nota di copyright. L'uso commerciale non è consentito senza il permesso dell'autore. Fa fede il testo inglese della licenza.
 
-Include [three.js](https://threejs.org), che mantiene la propria [licenza MIT](vendor/three-LICENSE.txt).
+Include three.js, 3DTilesRendererJS e il decodificatore Draco, che mantengono le proprie licenze: vedi [codice di terzi](vendor/THIRD-PARTY.md).
 
 Le forme 3D sono generiche per tipologia di drone, con le misure reali: non sono riproduzioni dei prodotti. Nomi e marchi appartengono ai rispettivi proprietari. Il progetto non è affiliato a loro né approvato da loro.

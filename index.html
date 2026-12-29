@@ -39,10 +39,12 @@
 
 <div id="place" hidden>
   <b id="pn"></b><p data-t="placeHint"></p>
+  <select id="placesel" data-ta="cityPlace" hidden></select>
   <div class="row"><button id="up" data-t="straighten">Turn upright</button><button id="go" data-t="flyHere">Fly from here</button></div>
 </div>
 <div id="busy" role="status" hidden><span id="bt"></span><div><i id="bp"></i></div></div>
 <div id="note" role="status" hidden></div>
+<div id="credit2" hidden></div>
 
 <aside id="panel" hidden data-ta="menu">
   <div class="top"><h1 data-t="title">Quadcopter simulator</h1><button id="close" data-t="close">Close</button></div>
@@ -50,7 +52,7 @@
 
   <h2 data-t="scene">Scene</h2>
   <p id="scst"></p>
-  <div class="two"><button id="pick2" data-t="loadSurvey"></button><button id="last" hidden></button><button id="move" data-t="moveStart" hidden></button><button id="home" data-t="goHome" hidden></button></div>
+  <div class="two"><button id="pick2" data-t="loadSurvey"></button><button id="city" data-t="cityGo"></button><button id="last" hidden></button><button id="move" data-t="moveStart" hidden></button><button id="home" data-t="goHome" hidden></button></div>
   <div id="scopt" hidden>
     <label for="axis" data-t="axis"></label><select id="axis"><option value="auto" data-t="auto"></option><option value="z" data-t="zUp"></option><option value="y" data-t="yUp"></option><option value="-z" data-t="zDown"></option><option value="-y" data-t="yDown"></option></select>
     <label for="unit" data-t="unit"></label><select id="unit"><option value="1" data-t="m"></option><option value="0.01" data-t="cm"></option><option value="0.001" data-t="mm"></option><option value="0.3048" data-t="ft"></option></select>
@@ -105,10 +107,12 @@
 </div>
 
 <script src="vendor/three.min.js"></script>
+<script src="vendor/3d-tiles.min.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/drones.js"></script>
 <script src="js/mesh.js"></script>
+<script src="js/city.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/app.js"></script>
 </body>

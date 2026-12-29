@@ -12,6 +12,7 @@ Fly real drones inside your own 3D surveys. A quadcopter simulator that runs in 
 - **Twelve drones:** from a 6.5 kg professional quadcopter to a 27 g micro, tuned on published specifications.
 - **Real physics:** six degrees of freedom, motors, propellers, battery, wind and ground effect, 1000 steps per second.
 - **Your controls:** on-screen sticks, keyboard or a USB radio controller.
+- **A whole city:** Helsinki, streamed while you fly.
 - **Private:** your files stay on your device.
 
 ## Start
@@ -67,6 +68,12 @@ Good to know:
 - The unit and the vertical axis can be changed in **Menu > Scene**.
 
 ### Fly over a city
+
+Press **Menu > Fly over Helsinki**, choose a place or tap the map, then press **Fly from here**. The whole city arrives while you fly: full detail around the drone, lighter pieces far away. Nothing to download, but you need an internet connection, and it uses a lot of data: avoid mobile networks.
+
+The mesh comes from the servers of the City of Helsinki: © City of Helsinki, 3D mesh 2024, CC BY 4.0. Keep this credit in the images and videos you share.
+
+#### Cities to download
 
 Some cities publish photorealistic 3D meshes as open data. Helsinki, for example, can be downloaded from its [map service](https://kartta.hel.fi): open **Layers > 3D City Models > Triangle Mesh Model**, choose the OBJ mesh and click an area.
 
@@ -131,6 +138,6 @@ To add a language, add a block to `js/i18n.js` and an option in `index.html`. To
 
 Copyright © 2026 Alessandro Puddinu. Released under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): you can use, study, change and share it for any noncommercial purpose, keeping the licence and the copyright notice. Commercial use is not allowed without the author's permission.
 
-It includes [three.js](https://threejs.org), which keeps its own [MIT licence](vendor/three-LICENSE.txt).
+It includes three.js, 3DTilesRendererJS and the Draco decoder, which keep their own licences: see [third-party code](vendor/THIRD-PARTY.md).
 
 The 3D shapes are generic for each type of drone, with real dimensions: they are not reproductions of the products. Product names and trademarks belong to their owners. This project is not affiliated with or endorsed by them.
