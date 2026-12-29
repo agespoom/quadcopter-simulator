@@ -64,6 +64,14 @@ Da sapere:
 - Quando carichi un rilievo il vento va a zero, perché i muri non lo schermano.
 - L'unità di misura e l'asse verticale si cambiano da **Menu > Scena**.
 
+### Sorvolare una città
+
+Alcune città pubblicano mesh 3D fotorealistiche come dati aperti. Helsinki, per esempio, si scarica dal suo [servizio di mappe](https://kartta.hel.fi): apri **Layers > 3D City Models > Triangle Mesh Model**, scegli la mesh OBJ e fai clic su una zona.
+
+- Carica lo ZIP così com'è, oppure seleziona insieme più ZIP di zone vicine: vengono uniti in un'unica scena.
+- I pacchetti con livelli di dettaglio sono supportati. Viene usato il livello più fine che sta in memoria, quindi meno zone danno più dettaglio.
+- Usa un computer, perché sono file pesanti. Controlla la licenza dei dati prima di condividere immagini o video.
+
 ### Radiocomando USB
 
 1. Collegalo con un cavo USB **dati**, accendilo e muovi uno stick.

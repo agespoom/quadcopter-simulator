@@ -64,6 +64,14 @@ Good to know:
 - Loading a survey sets the wind to zero, because walls do not block it.
 - The unit and the vertical axis can be changed in **Menu > Scene**.
 
+### Fly over a city
+
+Some cities publish photorealistic 3D meshes as open data. Helsinki, for example, can be downloaded from its [map service](https://kartta.hel.fi): open **Layers > 3D City Models > Triangle Mesh Model**, choose the OBJ mesh and click an area.
+
+- Load the ZIP as it is, or select several ZIPs of neighbouring areas together: they are joined into one scene.
+- Packages with levels of detail are supported. The finest level that fits in memory is used, so fewer areas give more detail.
+- Use a computer, because these files are heavy. Check the licence of the data before you share images or videos.
+
 ### USB radio controller
 
 1. Connect it with a USB **data** cable, turn it on and move a stick.

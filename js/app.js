@@ -200,6 +200,8 @@ const shade = () => { const h = q.s[2]-q.groundZ; shadow.visible = !!SC && h < 2
 const pin = new T3.Group(); { const m = new T3.MeshBasicMaterial({color: 0xd3222a, depthTest: false, transparent: true}), c = new T3.Mesh(new T3.RingGeometry(.7, 1, 40), m), g = new T3.ConeGeometry(.45, 1.6, 20); g.rotateX(-Math.PI/2); g.translate(0, 0, 1.1); pin.add(c, new T3.Mesh(g, m)); pin.children.forEach(o => o.renderOrder = 20); pin.visible = false; sc.add(pin); }
 const base2 = new T3.Mesh(new T3.CircleGeometry(3000, 48), new T3.MeshBasicMaterial({color: 0x9aa08f})); base2.visible = false; sc.add(base2);
 
+// with many textures, share out the video memory
+const share = n => Math.min(C.tex, Math.max(256, 2**Math.floor(Math.log2(Math.sqrt((PHONE ? 6e7 : 5e8)/Math.max(1, n))))));
 const texOf = async (blob, max) => { // decodes off the main thread and shrinks to the chosen maximum side
   const o = {premultiplyAlpha: 'none', colorSpaceConversion: 'none'}, lim = Math.min(max, ren.capabilities.maxTextureSize); let b = await createImageBitmap(blob, o); const k = Math.min(1, lim/Math.max(b.width, b.height));
   if (k < 1) { const w = Math.round(b.width*k), h = Math.round(b.height*k); let n; try { n = await createImageBitmap(b, {resizeWidth: w, resizeHeight: h, resizeQuality: 'high', ...o}); } catch (e) {} if (!n || n.width !== w) { n = document.createElement('canvas'); n.width = w; n.height = h; n.getContext('2d').drawImage(b, 0, 0, w, h); } b.close(); b = n; }
@@ -209,11 +211,12 @@ const world = () => { const on = !SC; land.visible = on; base2.visible = !on; su
   $('scopt').hidden = $('move').hidden = $('home').hidden = on; $('scst').textContent = on ? tr('demoScene') : tr('sceneInfo', {n: SC.name, d: dims(SC.dim), t: fmt(SC.tris/1e6, 2)}); };
 const dims = d => d.map(x => fmt(x, x < 10 ? 1 : 0)).join(' × ');
 const openFiles = async (files, opt = {}, again = false) => {
-  files = [...files]; if (!files.length || job) return; show(false); busy(tr('s_read'), 0); job = true; let w; const o = {up: opt.up || 'auto', scale: opt.scale || 1, cells: PHONE ? 2.5e6 : 1e7};
+  files = [...files]; if (!files.length || job) return; show(false); busy(tr('s_read'), 0); job = true; let w; const o = {up: opt.up || 'auto', scale: opt.scale || 1, cells: PHONE ? 2.5e6 : 1e7, budget: PHONE ? 9e7 : 7e8};
   try {
     w = worker(); const R = await new Promise((ok, no) => { w.onmessage = e => e.data.ok ? ok(e.data.ok) : e.data.err ? no(Error(tr('er_'+e.data.err[0], {x: e.data.err[1]}))) : busy(tr('s_'+e.data.m), e.data.x); w.onerror = e => { e.preventDefault(); no(Error(tr('er_memory'))); }; w.postMessage({files, opt: o}); });
     drop(); const g = new T3.Group(), T = new Map(); let px = 0, bad = 0; const im = R.mats.filter(m => m.img && R.geoms.some(k => R.mats[k.m] === m));
-    for (const m of im) { const k = m.key || m; if (!T.has(k)) { busy(tr('s_tex'), .97+.03*T.size/im.length); try { const t = await texOf(m.img, C.tex); ren.initTexture(t); px += t.px; t.image.close?.(); T.set(k, t); } catch (e) { console.warn(m.name, e); bad++; T.set(k, null); } await new Promise(r => setTimeout(r)); } m.t = T.get(k); }
+    const side = share(new Set(im.map(m => m.key || m)).size);
+    for (const m of im) { const k = m.key || m; if (!T.has(k)) { busy(tr('s_tex'), .97+.03*T.size/im.length); try { const t = await texOf(m.img, side); ren.initTexture(t); px += t.px; t.image.close?.(); T.set(k, t); } catch (e) { console.warn(m.name, e); bad++; T.set(k, null); } await new Promise(r => setTimeout(r)); } m.t = T.get(k); }
     const M = new Map(), hasC = R.geoms[0].c;
     for (const e of R.geoms) { const m = R.mats[e.m], b = new T3.BufferGeometry(); b.setAttribute('position', new T3.BufferAttribute(e.p, 3)); if (e.u && m.t) b.setAttribute('uv', new T3.BufferAttribute(e.u, 2)); if (e.c && !m.t) b.setAttribute('color', new T3.BufferAttribute(e.c, 3, true)); b.setIndex(new T3.BufferAttribute(e.i, 1));
       b.boundingBox = new T3.Box3(Z(e.lo), Z(e.hi)); b.boundingSphere = b.boundingBox.getBoundingSphere(new T3.Sphere());

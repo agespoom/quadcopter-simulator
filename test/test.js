@@ -21,6 +21,11 @@ for (const k in E.MODELS) {
   const o = await K.load([f], {}, () => {}); ok('OBJ', o.tris === 4 && o.up === 'z' && Math.abs(o.dim[2]-6) < 1e-3 && o.org[1] === 4527750);
   const c = new K.Collider(o.col); ok('ray', Math.abs(c.ray([0, 0, 2], [0, 1, 0], 99).t-6) < 1e-3);
   for (const v0 of [3, 15, 45]) { const q = new E.Quad('m3e'); q.collider = c; q.reset([0, 0, 2], Math.PI/2, true); q.s[4] = v0; run(q, null, 1.5); ok('wall not crossed at ' + v0 + ' m/s', q.s[1] < 6.01); }
+  { // tiles with levels of detail: branches may end early
+    const N = ['T_+0_+0_L18_0', 'T_+0_+0_L19_00', 'T_+0_+0_L19_01', 'T_+0_+0_L20_000', 'T_+0_+0_L20_001', 'T_+1_+0_L18_0'].map((x, i) => ({name: x + '.obj', size: [1, 2, 2, 4, 4, 1][i]})), L = b => K.pickLevel(N, b).files.map(f => f.name.slice(8, -4)).sort().join(' ');
+    ok('finest level', L(99) === 'L18_0 L19_01 L20_000 L20_001', L(99)); ok('coarser level when it does not fit', L(5) === 'L18_0 L19_00 L19_01', L(5));
+    const q = (x, n) => { const f = new Blob([[[x, 0], [x+5, 0], [x+5, 5], [x, 5]].map(p => `v ${p[0]} ${p[1]} 0`).join('\n') + '\nf 1 2 3 4\n']); f.name = n; return f; }, o = await K.load([q(0, 'a.obj'), q(5, 'b.obj')], {}, () => {}); ok('several OBJ files together', o.tris === 4 && o.dim[0] === 10);
+  }
   const las = new Blob(['x']); las.name = 'a.las'; await assert.rejects(K.load([las], {}, () => {}), e => e.key === 'cloud'); n++;
   const [a, b] = [I.TXT.en, I.TXT.it].map(x => Object.keys(x).sort().join()); ok('English and Italian have the same texts', a === b);
   const html = require('fs').readFileSync(__dirname + '/../index.html', 'utf8'); for (const m of html.matchAll(/data-ta?="(\w+)"/g)) assert(I.TXT.en[m[1]], 'missing text ' + m[1]);

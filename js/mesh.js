@@ -130,14 +130,17 @@ async function parseGLTF(b, find, isGLB) {
 }
 
 // ---------- ZIP: reads only the files it needs ----------
-async function unzip(z) {
-  const tail = new DataView(await z.slice(Math.max(0, z.size-65600)).arrayBuffer()); let e = tail.byteLength-22; while (e >= 0 && tail.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) fail('zip');
-  const n = tail.getUint16(e+10, true), size = tail.getUint32(e+12, true), off = tail.getUint32(e+16, true); if (off === NO) fail('zipBig');
+async function unzip(z) { // also ZIP64, for archives over 4 GB
+  const big = (v, o) => Number(v.getBigUint64(o, true)), tail = new DataView(await z.slice(Math.max(0, z.size-65600)).arrayBuffer()); let e = tail.byteLength-22; while (e >= 0 && tail.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) fail('zip');
+  let n = tail.getUint16(e+10, true), size = tail.getUint32(e+12, true), off = tail.getUint32(e+16, true);
+  if (e >= 20 && tail.getUint32(e-20, true) === 0x07064b50) { const o = big(tail, e-12), r = new DataView(await z.slice(o, o+56).arrayBuffer()); n = big(r, 32); size = big(r, 40); off = big(r, 48); }
   const d = new DataView(await z.slice(off, off+size).arrayBuffer()), out = []; let p = 0;
-  for (let i = 0; i < n; i++) { const m = d.getUint16(p+10, true), cs = d.getUint32(p+20, true), nl = d.getUint16(p+28, true), xl = d.getUint16(p+30, true), cl = d.getUint16(p+32, true), lo = d.getUint32(p+42, true), name = new TextDecoder().decode(new Uint8Array(d.buffer, p+46, nl)); p += 46+nl+xl+cl;
+  for (let i = 0; i < n; i++) { const m = d.getUint16(p+10, true), nl = d.getUint16(p+28, true), xl = d.getUint16(p+30, true), cl = d.getUint16(p+32, true), name = new TextDecoder().decode(new Uint8Array(d.buffer, p+46, nl)); let cs = d.getUint32(p+20, true), us = d.getUint32(p+24, true), lo = d.getUint32(p+42, true);
+    for (let q = p+46+nl, x = q+xl; q+4 <= x; q += 4+d.getUint16(q+2, true)) if (d.getUint16(q, true) === 1) { let k = q+4; if (us === NO) { us = big(d, k); k += 8; } if (cs === NO) { cs = big(d, k); k += 8; } if (lo === NO) lo = big(d, k); }
+    p += 46+nl+xl+cl;
     if (name.endsWith('/') || /__MACOSX|\/\._/.test(name)) continue;
     const get = async () => { const h = new DataView(await z.slice(lo, lo+30).arrayBuffer()), s = lo+30+h.getUint16(26, true)+h.getUint16(28, true), b = z.slice(s, s+cs); return m === 0 ? b : new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob(); };
-    out.push({name, size: d.getUint32(p-46-nl-xl-cl+24, true), get, arrayBuffer: async () => (await get()).arrayBuffer()}); }
+    out.push({name, size: us, get, arrayBuffer: async () => (await get()).arrayBuffer()}); }
   return out;
 }
 
@@ -156,7 +159,8 @@ function build(R, opt, tick) {
   const org = [(lo[0]+hi[0])/2, (lo[1]+hi[1])/2, lo[2]], Q = new Float32Array(nv*3); for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) { const x = P[i*3+k]-org[k]; Q[i*3+k] = x-x === 0 ? x : 0; }
   const D = [hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]]; tick && tick('geo', .1);
   // chunks by material and area, so the GPU skips what is out of view
-  const g = Math.max(1, Math.min(32, Math.ceil(Math.sqrt(nf/90000)))), nm = mats.length, key = new Uint32Array(nf), cnt = new Uint32Array(nm*g*g+1);
+  const nm = mats.length, g = nm > 40 ? 1 : Math.max(1, Math.min(32, Math.ceil(Math.sqrt(nf/90000)))), // with many materials the tiles already split the area
+     key = new Uint32Array(nf), cnt = new Uint32Array(nm*g*g+1);
   for (let f = 0; f < nf; f++) { const a = fv[f*3]*3, b = fv[f*3+1]*3, c = fv[f*3+2]*3, x = Math.min(g-1, ((Q[a]+Q[b]+Q[c])/3/(D[0] || 1)+.5)*g | 0), y = Math.min(g-1, ((Q[a+1]+Q[b+1]+Q[c+1])/3/(D[1] || 1)+.5)*g | 0); cnt[(key[f] = fm[f]*g*g + Math.max(0, y)*g + Math.max(0, x))+1]++; }
   for (let i = 1; i < cnt.length; i++) cnt[i] += cnt[i-1]; const pos = cnt.slice(), ord = new Uint32Array(nf); for (let f = 0; f < nf; f++) ord[pos[key[f]]++] = f;
   const geoms = [], slot = new Int32Array(nv).fill(-1); // chain from a vertex to its copies with different uv
@@ -249,20 +253,44 @@ function closest(t, x, y, z) {
 }
 
 // ---------- from a set of files to the scene ----------
+// Tiled surveys hold many OBJ files, often one per tile and per level of detail, such as Tile_+003_+001_L20_0231.obj:
+// the digits after the level are the path in the tree. Take the finest level that fits the budget, plus the branches that end before it.
+function pickLevel(O, budget) {
+  const I = O.map(f => { const m = f.name.replace(/\.obj$/i, '').match(/^(.*?)[_-]L(?:OD)?[_-]?(\d+)(?:[_-](.*))?$/i); return {f, tile: m ? m[1] : f.name, l: m ? +m[2] : 0, path: m && m[3] ? m[3].replace(/t\d+$/i, '') : '', part: m ? m[3] || '' : ''}; });
+  const levels = [...new Set(I.map(x => x.l))].sort((a, b) => b-a); if (levels.length < 2) return {files: O};
+  const T = new Map(); for (const x of I) { let t = T.get(x.tile); if (!t) T.set(x.tile, t = {deep: 0, has: new Set()}); t.deep = Math.max(t.deep, x.l); for (let k = 0; k < x.path.length; k++) t.has.add(x.path.slice(0, k)); }
+  const tree = I.some(x => x.path && T.get(x.tile).has.size > 1), leaf = x => tree ? !T.get(x.tile).has.has(x.path) : x.l === T.get(x.tile).deep; let S;
+  for (const l of levels) { S = I.filter(x => x.l === l || (x.l < l && leaf(x))).map(x => x.f); if (S.reduce((a, f) => a+f.size, 0) <= budget) return {files: S, level: l, best: levels[0]}; }
+  return {files: S, level: levels[levels.length-1], best: levels[0]};
+}
+function merge(L) { // several meshes into one
+  if (L.length === 1) return L[0]; const sum = k => L.reduce((a, r) => a + (r[k] ? r[k].length : 0), 0), P = new Float64Array(sum('P')), fv = new Uint32Array(sum('fv')), fm = new Uint16Array(fv.length/3), hasT = L.some(r => r.T), hasC = L.some(r => r.C), T = hasT ? new Float32Array(sum('T')) : null, ft = hasT ? new Uint32Array(fv.length).fill(NO) : null, C = hasC ? new Uint8Array(P.length).fill(200) : null, mats = []; let p = 0, t = 0, f = 0;
+  for (const r of L) { P.set(r.P, p); if (r.C) C.set(r.C, p); if (r.T) T.set(r.T, t); for (let i = 0; i < r.fv.length; i++) { fv[f+i] = r.fv[i]+p/3; if (r.ft && r.ft[i] !== NO) ft[f+i] = r.ft[i]+t/2; } for (let i = 0; i < r.fm.length; i++) fm[f/3+i] = r.fm[i]+mats.length; mats.push(...r.mats); p += r.P.length; t += r.T ? r.T.length : 0; f += r.fv.length; r.P = r.T = r.fv = r.ft = null; }
+  return {P, T, C, fv, ft, fm, mats, libs: [], up: L[0].up};
+}
 async function load(files, opt, tick) {
-  tick('read', 0); let L = []; for (const f of files) if (ext(f.name) === 'zip') L.push(...await unzip(f)); else L.push(f);
-  const find = n => { const b = base(n); return L.find(f => base(f.name) === b); }, M = L.filter(f => /^(obj|glb|gltf|ply)$/.test(ext(f.name))).sort((a, b) => b.size-a.size)[0];
+  tick('read', 0); let L = []; for (const f of files) if (ext(f.name) === 'zip') for (const x of await unzip(f)) { x.name = f.name + '/' + x.name; L.push(x); } // the ZIP name keeps equal names apart
+     else L.push(f);
+  const dir = s => s.slice(0, Math.max(0, s.lastIndexOf('/')+1)), names = new Map(); for (const f of L) { const b = base(f.name); if (!names.has(b)) names.set(b, []); names.get(b).push(f); }
+  const find = (n, d) => { const a = names.get(base(n)); return a && (a.find(f => dir(f.name) === d) || a[0]); }, M = L.filter(f => /^(obj|glb|gltf|ply)$/.test(ext(f.name))).sort((a, b) => b.size-a.size)[0];
   if (!M) { const k = L.map(f => ext(f.name)); fail(k.some(x => /^(las|laz|e57|xyz|pts)$/.test(x)) ? 'cloud' : 'noMesh'); }
-  const b = new Uint8Array(await M.arrayBuffer()), e = ext(M.name), t = x => tick('mesh', .05+x*.55); let R = e === 'obj' ? parseOBJ(b, t) : e === 'ply' ? parsePLY(b, t) : await parseGLTF(b, find, e === 'glb'); const warn = [];
-  const imgs = L.filter(f => /^(jpe?g|png|webp|bmp)$/.test(ext(f.name)));
-  if (e === 'obj') { const lib = {}; let ls = R.libs.map(find).filter(Boolean); if (!ls.length) ls = L.filter(f => ext(f.name) === 'mtl'); for (const f of ls) Object.assign(lib, parseMTL(new TextDecoder().decode(await f.arrayBuffer()))); for (const m of R.mats) Object.assign(m, lib[m.name] || {}); if (R.T && !R.mats.some(m => m.img)) { if (imgs.length === 1) for (const m of R.mats) m.img = imgs[0].name; else warn.push(['noTex']); } }
-  if (e === 'ply' && R.T && !R.mats[0].img && imgs.length === 1) R.mats[0].img = imgs[0].name;
-  const miss = new Set(); for (const m of R.mats) if (typeof m.img === 'string') { const f = find(m.img); if (!f) { miss.add(m.img.split(/[\\/]/).pop()); m.img = null; } else { m.key = f.name; m.img = f.get ? await f.get() : f; } }
+  const e = ext(M.name), warn = [], miss = new Set(), imgs = L.filter(f => /^(jpe?g|png|webp|bmp)$/.test(ext(f.name)));
+  const pick = e === 'obj' ? pickLevel(L.filter(f => ext(f.name) === 'obj'), opt.budget || 7e8) : {files: [M]}, S = pick.files, total = S.reduce((a, f) => a+f.size, 0) || 1, parts = []; let done = 0;
+  if (pick.level < pick.best) warn.push(['lod', {l: pick.level, b: pick.best}]);
+  for (const F of S) {
+    const b = new Uint8Array(await F.arrayBuffer()), t = x => tick('mesh', .05+(done+x*F.size)/total*.55), d = dir(F.name); let R;
+    try { R = e === 'obj' ? parseOBJ(b, t) : e === 'ply' ? parsePLY(b, t) : await parseGLTF(b, n => find(n, d), e === 'glb'); } catch (x) { if (S.length > 1 && x.key) { done += F.size; continue; } throw x; } // an empty tile is not an error
+    if (e === 'obj') { const lib = {}; let ls = R.libs.map(n => find(n, d)).filter(Boolean); if (!ls.length && S.length === 1) ls = L.filter(f => ext(f.name) === 'mtl'); for (const f of ls) Object.assign(lib, parseMTL(new TextDecoder().decode(await f.arrayBuffer()))); for (const m of R.mats) Object.assign(m, lib[m.name] || {}); if (R.T && !R.mats.some(m => m.img)) { if (imgs.length === 1) for (const m of R.mats) m.img = imgs[0].name; else if (!warn.some(w => w[0] === 'noTex')) warn.push(['noTex']); } }
+    if (e === 'ply' && R.T && !R.mats[0].img && imgs.length === 1) R.mats[0].img = imgs[0].name;
+    for (const m of R.mats) if (typeof m.img === 'string') { const f = find(m.img, d); if (!f) { miss.add(m.img.split(/[\\/]/).pop()); m.img = null; } else { m.key = f.name; m.img = f.get ? await f.get() : f; } }
+    parts.push(R); done += F.size;
+  }
+  if (!parts.length) fail('noTris');
   if (miss.size) warn.push(['missTex', {n: miss.size, x: [...miss].slice(0, 2).join(', ') + (miss.size > 2 ? '…' : '')}]);
-  const o = build(R, opt, (m, x) => tick(m, .62+x*.35)); o.name = M.name.split(/[\\/]/).pop(); o.warn = warn; return o;
+  const o = build(merge(parts), opt, (m, x) => tick(m, .62+x*.35)); o.name = S.length > 1 ? files[0].name.split(/[\\/]/).pop().replace(/\.(zip|obj)$/i, '') + (files.length > 1 && files.every(f => ext(f.name) === 'zip') ? ' + ' + (files.length-1) : '') : M.name.split(/[\\/]/).pop(); o.warn = warn; o.parts = S.length; return o;
 }
 
-const api = {parseOBJ, parsePLY, parseGLTF, parseMTL, unzip, build, makeGrid, Collider, load};
+const api = {pickLevel, parseOBJ, parsePLY, parseGLTF, parseMTL, unzip, build, makeGrid, Collider, load};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MeshKit = api;
 if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScope) root.onmessage = async e => {
   try { const o = await load(e.data.files, e.data.opt, (m, x) => root.postMessage({m, x})), tr = new Set(); for (const g of o.geoms) for (const k of ['p', 'u', 'c', 'i']) if (g[k]) tr.add(g[k].buffer); for (const k of ['V', 'F', 'start', 'list']) tr.add(o.col[k].buffer); root.postMessage({ok: o}, [...tr]); }
