@@ -99,6 +99,10 @@ Some cities publish photorealistic 3D meshes as open data. Helsinki, for example
 
 It works with controllers the system sees as a joystick or gamepad. In Acro, remove the throttle spring if yours is adjustable. If the signal is lost in flight, the drone switches to GPS and holds its position, then gives you back control and flight mode as soon as the controller returns. The menu shows how many times it happened and for how long. On Android it depends on the phone; iPhone accepts only common gamepads such as Xbox or PlayStation.
 
+### Flight log
+
+The simulator always keeps the last 15 minutes in memory (8 on a phone): raw controller readings, commands, what the flight controller asks for and what the drone does. **Menu > Flight log** lists the anomalies found, such as a vanished controller or a drone that does not follow the command. When something feels wrong press **L**, or the controller button assigned to “Mark in the log”, then save the log as a CSV file before closing the page. Nothing is sent anywhere.
+
 ### If it stutters
 
 Open **Menu > Graphics**. It shows the frame rate and which graphics card is in use. If a Windows laptop uses the integrated one, set your browser to **High performance** in the Windows graphics settings. Otherwise lower the quality or the texture size.

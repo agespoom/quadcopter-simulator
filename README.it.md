@@ -99,6 +99,10 @@ Alcune città pubblicano mesh 3D fotorealistiche come dati aperti. Helsinki, per
 
 Funziona con i radiocomandi che il sistema vede come joystick o gamepad. In Acro togli la molla del gas, se il tuo la ha regolabile. Se il segnale si perde in volo, il drone passa in GPS e resta sul posto, poi ti restituisce comando e modalità appena il radiocomando torna. Il Menu mostra quante volte è successo e per quanto. Su Android dipende dal telefono; iPhone accetta solo i gamepad comuni, come Xbox o PlayStation.
 
+### Registro di volo
+
+Il simulatore tiene sempre in memoria gli ultimi 15 minuti (8 su telefono): letture grezze del radiocomando, comandi, ciò che il controllore di volo chiede e ciò che il drone fa. **Menu > Registro di volo** elenca le anomalie trovate, come un radiocomando sparito o un drone che non segue il comando. Quando qualcosa non va premi **L**, o il tasto del radiocomando assegnato a “Segna nel registro”, poi salva il registro in CSV prima di chiudere la pagina. Nulla viene inviato.
+
 ### Se va a scatti
 
 Apri **Menu > Grafica**. Vedi i fotogrammi al secondo e quale scheda video è in uso. Se un portatile Windows usa quella integrata, imposta il browser su **Prestazioni elevate** nelle impostazioni grafiche di Windows. Altrimenti abbassa la qualità o la dimensione delle texture.

@@ -46,6 +46,7 @@
 <div id="note" role="status" hidden></div>
 <div id="credit2" hidden></div>
 <div id="sig" role="alert" hidden></div>
+<div id="toast" role="status" hidden></div>
 
 <aside id="panel" hidden data-ta="menu">
   <div class="top"><h1 data-t="title">Quadcopter simulator</h1><button id="close" data-t="close">Close</button></div>
@@ -80,6 +81,11 @@
   <div id="rcax"></div>
   <button id="rccal" hidden></button>
   <div id="rcact" hidden></div>
+
+  <h2 data-t="logT"></h2>
+  <p id="logst"></p><ul id="logls"></ul><p data-t="logHint"></p>
+  <button id="logsave" data-t="logSave"></button>
+  <button id="logmark" data-t="logMark"></button>
 
   <h2 data-t="audio">Audio</h2>
   <label for="vol"><span data-t="volume"></span> <b id="volv"></b></label><input type="range" id="vol" min="0" max="100" step="5">
@@ -117,6 +123,7 @@
 <script src="js/drones.js"></script>
 <script src="js/mesh.js"></script>
 <script src="js/city.js"></script>
+<script src="js/log.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/app.js"></script>
 </body>

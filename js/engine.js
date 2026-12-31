@@ -251,7 +251,7 @@ class Pilot {
     if (this.landed) { if (!(st.thr > 0.1)) return [0, 0, 0, 0]; this.landed = false; this.reset(); }
     let wsp, T, D = P.rate*Math.PI/180;
     if (this.mode === 'acro') {
-      wsp = [st.roll*D, st.pitch*D, -st.yaw*D*0.6]; T = clamp(st.thr, 0, 1)*4*q.Tmax;
+      wsp = [st.roll*D, st.pitch*D, -st.yaw*D*0.6]; T = clamp(st.thr, 0, 1)*4*q.Tmax; this.wantV = null;
     } else {
       this.yawSet -= st.yaw*1.8*h;
       const y = this.yawSet, S = this.set, a = [0, 0, 0], v = [0, 0, 0];
@@ -265,6 +265,7 @@ class Pilot {
       }
       if (mz) { v[2] = st.thr > 0 ? st.thr*P.climb : st.thr*Math.min(P.climb, 2.5); this.holdZ = false; }
       else { if (!this.holdZ) { if (Math.abs(s[5]) < 0.3) this.holdZ = true; S[2] = s[2]; } v[2] += clamp(1.5*(S[2]-s[2]), -2.5, P.climb); }
+      this.wantV = v;
       const grounded = q.contact && s[2] - q.groundZ < P.h + (q.collider ? P.arm : 0.05) && q.up() > 0.7;
       for (let i = 0; i < 3; i++) {
         const e = clamp(v[i]-s[3+i], -8, 8);
@@ -285,6 +286,7 @@ class Pilot {
       wsp = [clamp(g*e[1], -D, D), clamp(g*e[2], -D, D), clamp(0.4*g*e[3], -2.5, 2.5)];
       if (grounded && v[2] < 0) { T *= 0.2; this.iw = [0, 0, 0]; this.yawSet = q.yaw(); }
     }
+    this.wantW = wsp;
     // inner loop: PID on angular rates
     const I = q.I, w = [s[10], s[11], s[12]], tau = [0, 0, 0], f = 1 - Math.exp(-h*2*Math.PI*90);
     for (let i = 0; i < 3; i++) {

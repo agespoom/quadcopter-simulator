@@ -79,7 +79,7 @@ windArrow = arrow(0x1c5fa8); sc.add(windArrow);
 const q = new Quad(C.model); q.obstacles = obs; const p = new Pilot(q); p.mode = C.mode;
 const apply = () => { q.wind.speed = C.wind; q.wind.from = C.from; q.wind.turb = C.turb/100; q.setPayload(q.P.pay*C.load/100); q.fx = C.fx; q.endless = C.endless; };
 let SC = null;
-const reset = (air) => { if (SC) { const t = SC.start; q.z0 = q.groundZ = t[2]; q.reset([t[0], t[1], t[2]+q.P.h+(air ? 4 : .03)], SC.yaw, air); } else q.reset(air ? [0, 0, 4] : [0, 0, 0], Math.PI/2, air); p.reset(); p.landed = !air; ks.thr = ks.yaw = 0; if (C.mode === 'acro') { sticks.sl.y = -1; place(sticks.sl); } acc = 0; $('msg').hidden = true; camP = null; ui(); };
+const reset = (air) => { ev('reset', (air ? 'in the air, ' : 'on the ground, ') + C.model + ', scene ' + (SC ? SC.name : 'Gallura')); if (SC) { const t = SC.start; q.z0 = q.groundZ = t[2]; q.reset([t[0], t[1], t[2]+q.P.h+(air ? 4 : .03)], SC.yaw, air); } else q.reset(air ? [0, 0, 4] : [0, 0, 0], Math.PI/2, air); p.reset(); p.landed = !air; ks.thr = ks.yaw = 0; if (C.mode === 'acro') { sticks.sl.y = -1; place(sticks.sl); } acc = 0; $('msg').hidden = true; camP = null; ui(); };
 const ks = {roll: 0, pitch: 0, yaw: 0, thr: 0}, keys = new Set(); let acc = 0, camP = null;
 
 // ---------- on-screen sticks and keyboard ----------
@@ -111,31 +111,36 @@ addEventListener('keyup', e => keys.delete(e.key.length === 1 ? e.key.toLowerCas
 // ---------- USB radio controller (Gamepad API) ----------
 // cal = {id, map: {thr|yaw|pitch|roll: {a: axis, s: sign, lo, mid, hi}}, act: {action: {b: button} | {a: axis, v: value}}}
 const KEY = 'quad-rc-v1', FN = ['thr', 'yaw', 'pitch', 'roll'];
-const ACT = {mode: ['actMode', () => { const m = ['gps', 'angle', 'acro']; setMode(m[(m.indexOf(C.mode)+1)%3]); }], cam: ['actCam', () => $('cam').click()], res: ['actRes', () => reset(false)]};
+const flog = new FlightLog(PHONE ? 8 : 15), sec = () => performance.now()/1000, ev = (k, t) => flog.event(sec(), k, t); let toastT = 0;
+const toast = t => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 1500); };
+const mark = () => { ev('MARK', C.mode); toast(tr('marked')); if (!$('panel').hidden) logui(); };
+const ACT = {mark: ['actMark', mark], mode: ['actMode', () => { const m = ['gps', 'angle', 'acro']; setMode(m[(m.indexOf(C.mode)+1)%3]); }], cam: ['actCam', () => $('cam').click()], res: ['actRes', () => reset(false)]};
 const rc = {store: {}, cal: null, id: null, idx: null, wiz: null, learn: null, prev: {}, asked: false};
 try { rc.store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
 rc.save = () => { rc.store[rc.id] = rc.cal; try { localStorage.setItem(KEY, JSON.stringify(rc.store)); } catch (e) {} };
 rc.pads = () => { try { return [...navigator.getGamepads()].filter(g => g && g.connected && g.axes.length >= 2); } catch (e) { rc.blocked = true; return []; } };
 rc.live = {n: '', t: 0};
 rc.poll = () => {
-  const L = rc.pads(), g = rc.lost && performance.now()-rc.lost < 1e4 ? L.find(x => x.id === rc.id) : L.find(x => x.index === rc.idx) || L.find(x => rc.store[x.id]) || L.find(x => /dji|2ca3/i.test(x.id)) || L.find(x => x.axes.length >= 4) || L[0];
+  const L = rc.pads(), away = rc.id && rc.cal && !L.some(x => x.id === rc.id) && (!rc.lost || performance.now()-rc.lost < 1e4); // never jump to another device just because the radio vanished for an instant
+  const g = away ? null : L.find(x => x.index === rc.idx && (x.id === rc.id || !rc.id)) || L.find(x => x.id === rc.id) || L.find(x => rc.store[x.id]) || L.find(x => /dji|2ca3/i.test(x.id)) || L.find(x => x.axes.length >= 4) || L[0];
   if (!g) { if (rc.id) return rc.gap(L); if (rc.blocked && !rc.told) { rc.told = 1; rcui(L); } return null; }
-  if (rc.lost) { const s = (performance.now()-rc.lost)/1000; rc.lost = 0; rc.cuts.n++; rc.cuts.s = s; rc.cuts.at = new Date(); $('sig').hidden = true; if (rc.was && !q.crash) setMode(rc.was); rc.was = null; rc.prev = {}; rc.live.n = ''; }
+  rc.src = rc.cal ? 1 : 4; const sig = g.axes.join(); if (sig !== rc.sig) { rc.sig = sig; rc.moved = performance.now(); } rc.raw = g;
+  if (rc.lost) { const s = (performance.now()-rc.lost)/1000; ev('controller back', 'after ' + s.toFixed(2) + ' s'); rc.lost = 0; rc.cuts.n++; rc.cuts.s = s; rc.cuts.at = new Date(); $('sig').hidden = true; if (rc.was && !q.crash) setMode(rc.was); rc.was = null; rc.prev = {}; rc.live.n = ''; }
   const names = L.map(x => x.index + x.id).join('|');
-  if (g.id !== rc.id || g.index !== rc.idx || names !== rc.live.n) { rc.live.n = names; const nw = g.id !== rc.id; rc.id = g.id; rc.idx = g.index; rc.cal = rc.store[g.id] || null; rc.learn = null; rcui(L); if (nw && !rc.cal && !rc.asked) { rc.asked = true; startWiz(); } }
+  if (g.id !== rc.id || g.index !== rc.idx || names !== rc.live.n) { rc.live.n = names; const nw = g.id !== rc.id; rc.id = g.id; rc.idx = g.index; rc.cal = rc.store[g.id] || null; rc.learn = null; rcui(L); ev('controller', `${g.id} index ${g.index}, ${g.axes.length} axes, mapping '${g.mapping}', ${rc.cal ? 'calibrated' : 'not calibrated'}; seen: ${names}`); if (nw && !rc.cal && !rc.asked) { rc.asked = true; startWiz(); } }
   const ax = [...g.axes], bt = g.buttons.map(b => b.pressed || b.value > .5);
   if (!$('panel').hidden) ax.forEach((v, i) => { const e = $('rcax').children[i]; if (e) e.firstChild.style.left = 50 + v*48 + '%'; });
   if (rc.wiz) { stepWiz(ax); return null; }
   if (!rc.cal) return null;
   if (rc.learn) { const l = rc.learn; l.ax ||= ax; l.bt ||= bt; const used = FN.map(f => rc.cal.map[f].a), b = bt.findIndex((x, i) => x && !l.bt[i]), a = ax.findIndex((x, i) => !used.includes(i) && Math.abs(x-l.ax[i]) > .4);
     l.bt = bt; if (b >= 0 || a >= 0) { rc.cal.act[l.k] = b >= 0 ? {b} : {a, v: ax[a]}; rc.prev[l.k] = true; rc.learn = null; rc.save(); rcui(L); } return norm4(ax); }
-  for (const k in rc.cal.act) { const t = rc.cal.act[k], on = t.b != null ? !!bt[t.b] : Math.abs(ax[t.a]-t.v) < .25; if (on && rc.prev[k] === false) ACT[k][1](); rc.prev[k] = on; }
+  for (const k in rc.cal.act) { const t = rc.cal.act[k], on = t.b != null ? !!bt[t.b] : Math.abs(ax[t.a]-t.v) < .25; if (on && rc.prev[k] === false) { ev('controller button', k); ACT[k][1](); } rc.prev[k] = on; }
   return rc.last = norm4(ax);
 };
 // The browser may lose sight of the controller for an instant: keep the last command for a moment, then hover, and take the flight back as soon as it returns
 rc.cuts = {n: 0, s: 0, at: null}; rc.lost = 0;
 rc.gap = L => {
-  const now = performance.now(); if (!rc.lost) rc.lost = now; const t = now-rc.lost; if (t < 250) return rc.wiz ? null : rc.last || null;
+  const now = performance.now(); rc.raw = null; if (!rc.lost) { rc.lost = now; ev('controller not seen by the browser', 'left: ' + L.map(x => x.id).join('|')); } rc.src = now-rc.lost < 250 ? 2 : 3; const t = now-rc.lost; if (t < 250) return rc.wiz ? null : rc.last || null;
   if ($('sig').hidden) { $('sig').hidden = false; $('sig').textContent = tr('rcLost'); endWiz(); if (rc.cal && C.mode !== 'gps') { const m = C.mode; setMode('gps'); rc.was = m; } for (const s of [sticks.sl, sticks.sr]) { s.x = s.y = 0; place(s); } rcui(L); }
   return null;
 };
@@ -169,7 +174,7 @@ $('rcact').onclick = e => { const b = e.target.closest('button'); if (!b) return
 
 // ---------- interface ----------
 const tiltOf = () => C.tilt ?? q.P.cam;
-const setMode = m => { if (m === C.mode && m === p.mode) return; C.mode = p.mode = m; const s = sticks.sl;
+const setMode = m => { if (m === C.mode && m === p.mode) return; ev('mode', m); C.mode = p.mode = m; const s = sticks.sl;
   if (m === 'acro') { const f = q.m*9.80665/(4*q.Tmax); s.y = q.contact ? -1 : Math.min(1, 2*Math.pow(f, 1/1.3)-1); } else { s.y = 0; p.landed = false; p.reset(); } place(s); ui(); };
 const ui = () => {
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === C.mode));
@@ -185,17 +190,33 @@ const lists = () => { // lists that depend on the language
   $('fx').innerHTML = [['ground', 'fxGround'], ['vortex', 'fxVortex'], ['gyro', 'fxGyro'], ['blade', 'fxBlade'], ['shelter', 'fxShelter'], ['nav', 'fxNav'], ['arrows', 'fxArrows']].map(([k, n]) => `<label class="ck"><input type="checkbox" id="fx-${k}" ${(k === 'arrows' ? C.arrows : C.fx[k]) ? 'checked' : ''}>${tr(n)}</label>`).join(''); $('snd').title = tr('soundTip'); $('lang').value = I18N.lang;
   const cs = $('citysel').value || 'helsinki', rn = new Intl.DisplayNames([I18N.lang], {type: 'region'}); $('citysel').innerHTML = [...new Set(Object.values(CITIES).map(c => c.group))].map(g => `<optgroup label="${rn.of((g || 'fi').toUpperCase())}">` + Object.entries(CITIES).filter(([, c]) => c.group === g).map(([k, c]) => `<option value="${k}">${c.name}</option>`).join('') + '</optgroup>').join(''); $('citysel').value = cs; };
 I18N.paint(); lists();
-$('lang').onchange = e => { I18N.setLang(e.target.value); lists(); ui(); info(); rcui(rc.pads()); world(); lastBtn(last); hud = 1; };
+$('lang').onchange = e => { I18N.setLang(e.target.value); lists(); ui(); info(); rcui(rc.pads()); logui(); world(); lastBtn(last); hud = 1; };
 $('fx').onchange = e => { const k = e.target.id.slice(3); if (k === 'arrows') C.arrows = e.target.checked; else C.fx[k] = e.target.checked; };
 for (const i of ['wind', 'from', 'turb', 'load', 'slow']) $(i).oninput = e => { C[i] = +e.target.value; apply(); ui(); };
 $('model').onchange = e => { C.model = e.target.value; C.tilt = null; q.setModel(C.model); apply(); build(); reset(true); };
 $('tilt').oninput = e => { C.tilt = +e.target.value; ui(); };
+// ---------- flight log ----------
+const DG = 180/Math.PI, F2 = {gps: 0, angle: 1, acro: 2}; let recT = 0, wasCrash = false;
+const record = paused => {
+  const now = performance.now(), dt = recT ? now-recT : 0; recT = now; const s = q.s, y = q.yaw(), c = Math.cos(y), n = Math.sin(y), R = q.R(), S = p.stick, g = rc.raw, w = p.landed ? null : p.wantV, W = p.wantW || [], pad = !!rc.id, t = tiltOf2();
+  if (!!q.crash !== wasCrash) { wasCrash = !!q.crash; if (q.crash) ev('CRASH', q.crash.v.toFixed(1) + ' m/s, height ' + (s[2]-q.groundZ).toFixed(1) + ' m'); }
+  const o = {dt_ms: dt, source: pad && sticks.sl.id === null && sticks.sr.id === null ? rc.src : 0, mode: F2[p.mode], paused, landed: !!p.landed, contact: !!q.contact, crashed: !!q.crash, focus: document.hasFocus(), loading: SC && SC.city ? SC.city.loading : 0, raw_still_ms: g ? now-rc.moved : null, pad_age_ms: g ? now-g.timestamp : null, buttons: g ? g.buttons.reduce((a, b, i) => a + (i < 24 && b.pressed ? 2**i : 0), 0) : null,
+    cmd_roll: S.roll, cmd_pitch: S.pitch, cmd_yaw: S.yaw, cmd_thr: S.thr, want_fwd: w && F2[p.mode] === 0 ? w[0]*c+w[1]*n : null, want_right: w && F2[p.mode] === 0 ? w[0]*n-w[1]*c : null, want_up: w ? w[2] : null, v_fwd: s[3]*c+s[4]*n, v_right: s[3]*n-s[4]*c, v_up: s[5], want_tilt_fwd: p.mode === 'angle' ? S.pitch*t : null, want_tilt_right: p.mode === 'angle' ? S.roll*t : null, tilt_fwd: Math.asin(Math.max(-1, Math.min(1, R[2]*c+R[5]*n)))*DG, tilt_right: Math.asin(Math.max(-1, Math.min(1, R[2]*n-R[5]*c)))*DG,
+    want_p: W[0]*DG, want_q: W[1]*DG, want_r: W[2]*DG, p: s[10]*DG, q: s[11]*DG, r: s[12]*DG, x: s[0], y: s[1], z: s[2], height: s[2]-q.groundZ-q.P.h, yaw: y*DG, rpm1: s[13]*9.5493, rpm2: s[14]*9.5493, rpm3: s[15]*9.5493, rpm4: s[16]*9.5493, volt: q.V, soc: q.soc*100, wind: Math.hypot(...q.windAt(s[2])), sim_t: q.t};
+  if (g) for (let i = 0; i < Math.min(8, g.axes.length); i++) o['raw'+i] = g.axes[i]; flog.add(now/1000, o, dt > 60 || o.source > 1);
+};
+const tiltOf2 = () => q.P.tilt;
+const logui = () => { const A = flog.analyse(), k = {}; for (const a of A) { const o = k[a.kind] ||= {n: 0, s: 0}; o.n++; o.s = Math.max(o.s, a.s); } $('logst').textContent = tr('logSt', {m: fmt(flog.seconds/60, 1)}); $('logls').replaceChildren(...(A.length ? Object.entries(k).map(([a, o]) => tr('lg_'+a, {n: o.n, s: fmt(o.s, 1)})) : [tr('logOk')]).map(t => { const l = document.createElement('li'); l.textContent = t; return l; })); };
+$('logsave').onclick = () => { const d = new Date(), z = x => String(x).padStart(2, '0'), n = `flight-log-${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.csv`;
+  const txt = flog.csv({version: '1.4.0', saved: d.toISOString(), browser: navigator.userAgent, page: location.protocol === 'file:' ? 'file' : location.host, framed: top !== self, drone: C.model, mass: q.m.toFixed(3), scene: SC ? SC.name : 'Gallura', endless: C.endless, speed: C.slow, graphics: C.qual, fps: Math.round(pf.fps), controller: rc.id || 'none', calibration: JSON.stringify(rc.cal)}), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type: 'text/csv'})); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); $('logst').textContent = tr('logSaved', {n}); };
+$('logmark').onclick = mark;
+for (const [t, k] of [['gamepadconnected', 'gamepad connected'], ['gamepaddisconnected', 'gamepad disconnected']]) addEventListener(t, e => ev(k, e.gamepad.id)); addEventListener('focus', () => ev('page focus')); addEventListener('blur', () => ev('page lost focus')); document.addEventListener('visibilitychange', () => ev(document.hidden ? 'page hidden' : 'page visible'));
 $('endless').onchange = e => { C.endless = e.target.checked; apply(); hud = 1; };
 $('modes').onclick = e => { const m = e.target.dataset.m; if (m) setMode(m); };
 $('fail').onclick = e => { const i = e.target.dataset.i; if (i == null) return; q.dead[i] = q.dead[i] ? 0 : 1; if (q.dead[i]) show(false); ui(); };
 $('cam').onclick = () => { C.cam = (C.cam+1)%4; camP = null; ui(); };
 $('res').onclick = $('again').onclick = () => reset(false);
-const show = v => { $('panel').hidden = !v; $('open').setAttribute('aria-expanded', v); if (v) $('close').focus(); };
+const show = v => { $('panel').hidden = !v; if (v) logui(); $('open').setAttribute('aria-expanded', v); if (v) $('close').focus(); };
 $('open').onclick = () => show($('panel').hidden); $('close').onclick = () => { show(false); $('open').focus(); };
 $('mot').innerHTML = [[0, 30, 32], [1, 82, 32], [3, 30, 92], [2, 82, 92]].map(([i, x, y]) => `<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#fff5" stroke-width="5"/><circle id="m${i}" cx="${x}" cy="${y}" r="21" fill="none" stroke="#fff" stroke-width="5" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 ${x} ${y})"/><text id="n${i}" x="${x}" y="${y+5}"></text>`).join('');
 
@@ -263,7 +284,9 @@ $('city').onclick = () => openCity($('citysel').value);
 const seek = () => { if (!SC.city || !SC.seek || SC.seek++ % 15) return; const z = SC.city.coarse(SC.start[0], SC.start[1]); if (z == null) return; orb.t.z += z-SC.start[2]; SC.start[2] = z; if (!SC.city.loading && SC.seek > 90) SC.seek = 0; };
 $('placesel').onchange = e => { const [, lat, lon] = SC.city.cfg.places[e.target.value], p = SC.city.local(lat, lon); SC.start = [p[0], p[1], 5]; orb.t.set(p[0], p[1], 20); orb.r = 600; SC.seek = 1; };
 let wait = 0, still = 0; // the flight pauses while the ground under the drone is still arriving
-const under = () => { if (!SC.city) return true; const h = SC.col.ray([q.s[0], q.s[1], q.s[2]+.5], [0, 0, -1], 1e3); return !!h || !SC.city.loading; };
+// while the piece of ground under the drone is arriving the flight goes on: the last known height, or that of the lighter mesh in view, acts as ground
+let sup = 0; const support = () => { const s = q.s, c = SC.city; if (wait) return; const base = c.cfg.sea ? -30 : -400, h = SC.col.ray([s[0], s[1], s[2]+.5], [0, 0, -1], 1e3);
+  if (h || !c.loading) { if (h) SC.gz = h.p[2]; if (q.floor !== base) { q.floor = base; ev('ground arrived'); } sup = 0; return; } if (q.floor === base) ev('ground piece missing, flying on the light mesh'); if (sup++ % 10 === 0) { const z = c.coarse(s[0], s[1]) ?? SC.gz ?? base; q.floor = Math.min(z, s[2]-q.P.h-.3); } };
 const land2 = () => { // the final ground height is known only once the finest pieces are in
   const c = SC.city; if (!wait) return; still = c.loading ? 0 : still+1; wait++; const h = c.col.ray([SC.start[0], SC.start[1], 600], [0, 0, -1], 1200); if ((still > 12 && h) || (wait > 1200 && h)) { wait = 0; setStart(h.p); reset(false); busy(null); } else if (wait > 1800 || still > 90) { wait = 0; busy(null); note2(tr('er_cityHere')); place2(true); } };
 const place2 = on => { placing = on; document.body.classList.toggle('placing', on); $('place').hidden = !on; pin.visible = on; ship.visible = !on; shadow.visible = windArrow.visible = false; if (on) { $('msg').hidden = true; $('pn').textContent = SC.city ? SC.name : SC.name + ', ' + dims(SC.dim) + ' m'; const D = Math.hypot(...SC.dim); if (SC.city) orb.t.set(SC.start[0], SC.start[1], SC.start[2]+15); else orb.t.set(0, 0, SC.dim[2]*.3); orb.r = D*.75/Math.min(1, cam.aspect*1.1); orb.a = -2; orb.e = .8; } };
@@ -284,7 +307,7 @@ let au = null, wasHit = 0; const sound = () => { if (!C.snd) return; const A = w
 for (const k of ['pointerup', 'keydown', 'click']) addEventListener(k, sound, true);
 const sndUi = () => { $('snd').setAttribute('aria-pressed', C.snd); $('volv').textContent = C.vol + '%'; }; const mute = () => { C.snd = !C.snd; if (C.snd) sound(); sndUi(); };
 $('snd').onclick = mute; $('vol').oninput = e => { C.vol = +e.target.value; if (!C.snd && C.vol) { C.snd = true; sound(); } sndUi(); }; sndUi();
-addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !/INPUT|SELECT/.test(e.target.tagName)) mute(); }); document.addEventListener('visibilitychange', () => { if (au) document.hidden ? au.c.suspend() : C.snd && au.c.resume(); });
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'l' && !placing && !/INPUT|SELECT/.test(e.target.tagName)) mark(); if (e.key.toLowerCase() === 'm' && !/INPUT|SELECT/.test(e.target.tagName)) mute(); }); document.addEventListener('visibilitychange', () => { if (au) document.hidden ? au.c.suspend() : C.snd && au.c.resume(); });
 const sndState = off => { const s = q.s, a = q.P.arm, in1 = C.cam === 1, dx = s[0]-cam.position.x, dy = s[1]-cam.position.y, dz = s[2]-cam.position.z, D = Math.max(.01, Math.hypot(dx, dy, dz)), w = q.windAt(s[2]-q.z0), air = Math.hypot(s[3]-w[0], s[4]-w[1], s[5]-w[2]); V.setFromMatrixColumn(cam.matrixWorld, 0);
   // chase views use a scaled distance; from the ground the true distance counts
   const d = in1 ? .3 : C.cam !== 2 ? D/a*.18 : D, occ = SC && C.cam === 2 && D > 1 ? !!SC.col.ray([s[0], s[1], s[2]], [-dx/D, -dy/D, -dz/D], D-.3) : false;
@@ -303,9 +326,10 @@ let then = 0, hud = 0, spin = 0;
 const frame = (dt) => {
   if (placing) { seek(); orbit(); sky.position.copy(cam.position); if (SC.city) SC.city.update(cam, ren, null, undefined, true); ren.render(sc, cam); perf(dt); hear(true); return; }
   const sl = C.slow/100; read(dt); acc += dt*sl; let n = 0;
-  if (SC && SC.city && (wait || !under())) acc = 0;
+  if (SC && SC.city) support(); const paused = !!(SC && SC.city && wait); if (paused) acc = 0;
   else if (SC && SC.city && p.landed && !q.crash && q.t > .1 && Math.abs(q.s[2]-q.P.h-q.groundZ) > .2) { const h = SC.col.ray([q.s[0], q.s[1], q.s[2]+40], [0, 0, -1], 300); if (h) { const y = SC.yaw; setStart(h.p); SC.yaw = q.yaw(); reset(false); SC.yaw = y; } } // finer ground arrived under the resting drone
   while (acc >= .001 && n++ < 60) { q.step(p.step(.001)); if (q.out.hit > hitMax) hitMax = q.out.hit; acc -= .001; } if (n >= 60) acc = 0;
+  record(paused);
   const s = q.s, a = q.P.arm; ship.position.set(s[0], s[1], s[2]); ship.quaternion.set(s[7], s[8], s[9], s[6]);
   props.forEach((r, i) => { const w = s[13+i]; r.a += r.dir*Math.min(w*dt*sl, 1.1); r.bl.rotation.z = r.a; r.disc.material.opacity = Math.min(.3, w/1500); r.bl.visible = w*sl < 500; });
   const ho = q.m*9.80665/4; arrows.forEach((g, i) => { setArrow(g, C.arrows && C.cam !== 1 && C.cam !== 3 ? q.out.T[i]/ho*.55 : 0, a*2.2); });
