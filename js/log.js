@@ -4,7 +4,7 @@
 'use strict';
 const COL = ['t', 'dt_ms', 'source', 'mode', 'paused', 'landed', 'contact', 'crashed', 'focus', 'loading', 'raw0', 'raw1', 'raw2', 'raw3', 'raw4', 'raw5', 'raw6', 'raw7', 'buttons', 'raw_still_ms', 'pad_age_ms',
   'cmd_roll', 'cmd_pitch', 'cmd_yaw', 'cmd_thr', 'want_fwd', 'want_right', 'want_up', 'v_fwd', 'v_right', 'v_up', 'want_tilt_fwd', 'want_tilt_right', 'tilt_fwd', 'tilt_right', 'want_p', 'want_q', 'want_r', 'p', 'q', 'r',
-  'x', 'y', 'z', 'height', 'yaw', 'rpm1', 'rpm2', 'rpm3', 'rpm4', 'volt', 'soc', 'wind', 'sim_t'];
+  'x', 'y', 'z', 'height', 'yaw', 'rpm1', 'rpm2', 'rpm3', 'rpm4', 'volt', 'soc', 'wind', 'sim_t', 'motors_at_limit'];
 const I = Object.fromEntries(COL.map((c, i) => [c, i])), N = COL.length;
 const SRC = ['screen/keyboard', 'controller', 'controller, last command held', 'controller lost', 'controller not calibrated'], MODE = ['gps', 'angle', 'acro'];
 class FlightLog {
@@ -29,9 +29,9 @@ class FlightLog {
       const mid = ['cmd_roll', 'cmd_pitch', 'cmd_yaw', 'cmd_thr'].some(c => Math.abs(g(c)) > .1 && Math.abs(g(c)) < .93); flag('frozen', t, fly && rc && m !== 2 && mid && g('raw_still_ms') > 700, .05);
       const wh = Math.hypot(g('want_fwd'), g('want_right')), al = (g('v_fwd')*g('want_fwd')+g('v_right')*g('want_right'))/(wh*wh||1), wt = Math.hypot(g('want_tilt_fwd'), g('want_tilt_right')), at = (g('tilt_fwd')*g('want_tilt_fwd')+g('tilt_right')*g('want_tilt_right'))/(wt*wt||1), wr = Math.hypot(g('want_p'), g('want_q')), ar = (g('p')*g('want_p')+g('q')*g('want_q'))/(wr*wr||1), wu = g('want_up');
       const st = g('sim_t'); sim += st >= ps ? st-ps : st === st ? 0 : t-pt; ps = st; pt = t; // the response is judged in simulated time
-      const s1 = since('h', sim, fly && m === 0 && wh > 2, g('want_fwd'), g('want_right')), s2 = since('u', sim, fly && m !== 2 && Math.abs(wu) > 1, wu), s3 = since('t', sim, fly && m === 1 && wt > 8, g('want_tilt_fwd'), g('want_tilt_right')), s4 = since('r', sim, fly && m === 2 && wr > 60, g('want_p'), g('want_q'));
+      const s1 = since('h', sim, fly && m === 0 && wh > 2, g('want_fwd'), g('want_right')), s2 = since('u', sim, fly && m !== 2 && Math.abs(wu) > 1, wu), s3 = since('t', sim, fly && m === 1 && wt > 8, g('want_tilt_fwd'), g('want_tilt_right')), s4 = since('r', sim, fly && m === 2 && wr > 40, g('want_p'), g('want_q'));
       const k1 = stuck('h', sim, al, s1 > 0), k2 = stuck('u', sim, g('v_up')/wu, s2 > 0), k3 = stuck('t', sim, at, s3 > 0);
-      flag('noresp', t, (s1 > 1.5 && al < .3 && k1) || (s2 > 1.5 && g('v_up')/wu < .25 && k2) || (s3 > 1 && at < .3 && k3) || (s4 > .4 && ar < .3), .25, m); }
+      flag('noresp', t, (s1 > 1.5 && al < .3 && k1) || (s2 > 1.5 && g('v_up')/wu < .25 && k2) || (s3 > 1 && at < .3 && k3) || (s4 > .25 && ar < .3), .2, m); }
     for (const k in open) flag(k, end, false, k === 'uncal' ? .3 : .03);
     return out.sort((a, b) => a.t-b.t);
   }

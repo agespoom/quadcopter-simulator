@@ -297,16 +297,25 @@ class Pilot {
     }
     // mixer with roll and pitch priority
     const l = q.l, kap = q.kQ/q.kT, r = q.rot, tilt = r.map(p => (tau[0]*p[1] - tau[1]*p[0])/(4*l*l)), cap = q.Tmax;
-    const mt = Math.max(...tilt.map(Math.abs)), kt = Math.min(1, 0.5*cap/(mt+1e-9)); for (let i = 0; i < 4; i++) tilt[i] *= kt;
-    let base = T/4; const lo = -Math.min(...tilt), hi = cap - Math.max(...tilt);
-    base = clamp(base, Math.min(lo*(this.mode === 'acro' ? 1 : 0.9), hi), hi);
-    const room = Math.max(0, Math.min(base - lo, hi - base)) + 0.05*cap, yw = clamp(tau[2]/(4*kap), -room, room);
-    const min = 0.012*cap;
-    return r.map((p, i) => {
-      const Ti = clamp(base + tilt[i] - p[2]*yw, min, cap), W = Math.sqrt(Ti/(RHO0*q.kT));
-      const K = 0.6*P.Jr/0.02*(W - s[13+i]); // feed-forward against propeller inertia
-      return clamp((q.Kt*W + P.R*((RHO0*q.kQ*W*W + K)/q.Kt + P.I0))/Math.max(q.V, 1), 0, 1);
-    });
+    const mt = Math.max(...tilt.map(Math.abs)), kt = Math.min(1, 0.5*cap/(mt+1e-9)), min = 0.012*cap, acro = this.mode === 'acro'; for (let i = 0; i < 4; i++) tilt[i] *= kt;
+    let base = T/4, yw; const lo = -Math.min(...tilt), hi = cap - Math.max(...tilt);
+    if (acro) { // air mode: the average thrust rises when needed, so roll, pitch and yaw work with the throttle closed too
+      yw = clamp(tau[2]/(4*kap), -0.2*cap, 0.2*cap); const D = tilt.map((t, i) => t - r[i][2]*yw); base = Math.max(base, min - Math.min(...D));
+    } else {
+      base = clamp(base, Math.min(lo*0.9, hi), hi);
+      const room = Math.max(0, Math.min(base - lo, hi - base)) + 0.05*cap; yw = clamp(tau[2]/(4*kap), -room, room);
+    }
+    const df = tilt.map((t, i) => t - r[i][2]*yw), V = Math.max(q.V, 1);
+    const duty = (b, k, i) => { const Ti = clamp(b + k*df[i], min, cap*1.5), W = Math.sqrt(Ti/(RHO0*q.kT)), K = 0.6*P.Jr/0.02*(W - s[13+i]); return (q.Kt*W + P.R*((RHO0*q.kQ*W*W + K)/q.Kt + P.I0))/V; }; // K: feed-forward against propeller inertia
+    // full throttle with a sagging battery: the motors cannot all speed up, so lower the average and keep the difference between them, or the drone stops turning
+    const top = (b, k) => Math.max(duty(b, k, 0), duty(b, k, 1), duty(b, k, 2), duty(b, k, 3)); let k = 1;
+    if (top(base, 1) > 1) {
+      let a = Math.min(base, Math.max(min - Math.min(...df), 0)), b = base;
+      if (top(a, 1) > 1) { let x = 0; k = 1; for (let n = 0; n < 7; n++) { const m = (x+k)/2; if (top(a, m) > 1) k = m; else x = m; } base = a; k = x; }
+      else { for (let n = 0; n < 9; n++) { const m = (a+b)/2; if (top(m, 1) > 1) b = m; else a = m; } base = a; }
+    }
+    this.sat = k < 1 || base < T/4 - 0.02*cap;
+    return df.map((_, i) => clamp(duty(base, k, i), 0, 1));
   }
 }
 
